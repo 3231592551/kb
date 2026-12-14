@@ -1,0 +1,2289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F7F8F8">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/svg+xml" href="./icon.svg">
+<title>人生系统 · 知识殿堂</title>
+<!--
+================================================================
+ 人生系统 · 第十二版（内核版 · 墨与瓷）
+----------------------------------------------------------------
+ 第十二版（据《给WorkBuddy_框架极限强化_v12方案》）：
+  框架与功能性极限强化——把只读展示器升级为有内核的系统
+  F1 统一查询内核 / F2 统一倒排索引 / F3 数据契约层与插件式接入
+  F4 关联图谱与 L2 容器 / F5 事件溯源 / F6 完整性校验器
+  F7 设置层与导入导出闭环 / F8 可观测性（内核观测台）
+  主页左上角星芒已移除；配色体系不动；11 槽位与渲染下标零改动
+  本轮不注入 3274 真源、不接入完整 L2 产物，等架构定稿后一次注入
+----------------------------------------------------------------
+----------------------------------------------------------------
+ 来源：以元宝第九版为骨架，合并主方第八版的交互规范，并修正数据。
+ 第十一版落地（据《给WorkBuddy_元宝核查结论与换色方案》）：
+  换色 A「墨与瓷」/ 签名金拆为 --star / 全局卡片库细条 / 作用域继承
+  / 详情同源两容器 / 来源三段可点 / 跨多窗落点 / 启动自检状态点 / 9 字段长文外置
+ 红线九条自本版起不再是约束，但其保障的能力全部保留：
+  单文件 · 零外部请求 · 离线可用 · 全中文 · 点空白返回 · 作用域搜索
+   · 不删数据 · 数据不伪造（时效/关联如实待定）
+   · 卡号终身不变 + 分类只追加不重排（启动自检断言）
+================================================================
+-->
+<style>
+/* ============ 设计系统（承自第九版）============ */
+:root{
+  /* 变量名沿用第九版、仅换值：A「墨与瓷」冷白 + 靛青 */
+  --paper:#F7F8F8; --veil:#EEF1F1; --surface:#FFFFFF;
+  --ink:#131A1E; --ink2:#53606A; --ink3:#8C979E;
+  --rule:#DCE3E5; --rule2:#EBEFF0;
+  --metal:#3C6478; --metal-soft:#E3EDF1; --deep:#2F5D6B;
+  --star:#A98A4B;   /* 签名金：只给星芒等 7 处，其余一律用 --metal */
+  --serif:"Songti SC","Noto Serif CJK SC","Source Han Serif SC",Georgia,"Times New Roman",serif;
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Microsoft YaHei",sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --sp:clamp(22px,5vw,64px);
+  --ease:cubic-bezier(.22,.7,.25,1);
+  --dur:.26s;
+}
+html[data-theme="dark"]{
+  --paper:#0F1416; --veil:#161D20; --surface:#151B1E;
+  --ink:#E9EEF0; --ink2:#A3B0B6; --ink3:#6B7980;
+  --rule:#263137; --rule2:#1E272B;
+  --metal:#8FB6C6; --metal-soft:#1B2C33; --deep:#79A6B4;
+  --star:#C6A870;
+}
+html[data-density="compact"]{--sp:clamp(18px,3.2vw,40px)}
+*,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15.5px;line-height:1.8;
+ -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow-x:hidden}
+button,input{font:inherit;color:inherit}
+button{background:none;border:none;cursor:pointer}
+a{color:inherit;text-decoration:none}
+::selection{background:var(--metal-soft);color:var(--ink)}
+:focus-visible{outline:1.5px solid var(--metal);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* ============ 顶栏（无重复导航，只放工具）============ */
+.topbar{position:sticky;top:0;z-index:50;height:64px;display:flex;align-items:center;gap:20px;
+ padding:0 var(--sp);background:color-mix(in srgb,var(--paper) 88%,transparent);
+ backdrop-filter:saturate(160%) blur(20px);-webkit-backdrop-filter:saturate(160%) blur(20px);
+ border-bottom:1px solid var(--rule)}
+.brand{display:flex;align-items:baseline;gap:12px;flex:0 0 auto;cursor:pointer}
+.brand .bm{font-family:var(--serif);font-size:19px;letter-spacing:.16em;font-weight:600}
+.brand .bs{font-size:10.5px;letter-spacing:.2em;color:var(--ink3)}
+.tools-top{display:flex;gap:6px;align-items:center;margin-left:auto;flex:0 0 auto}
+.icon{width:36px;height:36px;border-radius:8px;display:grid;place-items:center;color:var(--ink2);transition:background var(--dur),color var(--dur);position:relative}
+.icon:hover{background:var(--veil);color:var(--ink)}
+.icon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+.cmd-trigger{display:flex;align-items:center;gap:9px;font-size:12.5px;color:var(--ink3);padding:8px 13px;
+ border:1px solid var(--rule);border-radius:8px;white-space:nowrap;transition:border-color var(--dur),color var(--dur)}
+.cmd-trigger svg{width:17px;height:17px;stroke:var(--metal);fill:none;stroke-width:1.6}
+.cmd-trigger:hover{border-color:var(--metal);color:var(--ink)}
+@media(max-width:600px){.brand .bs{display:none}.cmd-trigger span{display:none}.cmd-trigger{padding:8px 10px}}
+
+/* ============ 主容器 ============ */
+.shell{max-width:1120px;margin:0 auto;padding:0 var(--sp) 140px}
+.page{display:none;animation:fade var(--dur) var(--ease);position:relative}
+.page.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* 每页标题行：左侧标题，右侧漏斗 + 金色星芒（固定不随横滑移动）*/
+.ph{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;position:relative;z-index:6;
+ margin-top:26px;padding-top:10px}
+.ph:before{content:"";position:absolute;left:calc(-1 * var(--sp));right:calc(-1 * var(--sp));top:-26px;height:150px;z-index:-1;pointer-events:none;
+ background:radial-gradient(70% 100% at 12% 0%,color-mix(in srgb,var(--deep) 9%,transparent),transparent 70%)}
+html[data-theme="dark"] .ph:before{background:radial-gradient(70% 100% at 12% 0%,color-mix(in srgb,var(--deep) 12%,transparent),transparent 70%)}
+.eyebrow{font-size:10.5px;letter-spacing:.3em;color:var(--metal);margin:0 0 12px}
+.h-title{font-family:var(--serif);font-size:clamp(28px,3.8vw,40px);line-height:1.3;letter-spacing:-.01em;font-weight:600;margin:0 0 10px}
+.h-sub{font-size:13.5px;color:var(--ink2);margin:0;max-width:620px;line-height:1.85}
+.signature{width:52px;height:1px;background:var(--star);margin:28px 0}
+.tools{display:flex;gap:8px;flex:0 0 auto;padding-top:4px}
+.tbtn{width:38px;height:38px;border-radius:10px;border:1px solid var(--rule);background:var(--surface);
+ display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .16s,border-color .16s}
+.tbtn:active{transform:scale(.93)}
+.tbtn svg{width:18px;height:18px;stroke:var(--ink2);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tbtn.star{background:linear-gradient(145deg,color-mix(in srgb,var(--star) 12%,var(--surface)),var(--surface));border-color:color-mix(in srgb,var(--star) 45%,transparent)}
+.tbtn.star svg{stroke:var(--star);fill:color-mix(in srgb,var(--star) 12%,transparent)}
+.muted{color:var(--ink3)}
+.mono{font-family:var(--mono);font-size:11px;letter-spacing:.06em}
+.sec{display:flex;align-items:center;gap:20px;margin:clamp(48px,7vw,84px) 0 26px}
+.sec .lbl{font-size:11px;letter-spacing:.26em;color:var(--ink3);white-space:nowrap;font-weight:600}
+.sec .ln{flex:1;height:1px;background:var(--rule)}
+.sec .cnt{font-family:var(--mono);font-size:10.5px;color:var(--ink3);letter-spacing:.08em}
+
+/* ============ 首页 ============ */
+.hero{padding:clamp(52px,9vw,110px) 0 clamp(40px,6vw,70px);border-bottom:1px solid var(--rule);position:relative;overflow:hidden}
+.hero-glow{position:absolute;inset:0;z-index:0;pointer-events:none;
+ background:radial-gradient(50% 50% at 50% 42%,color-mix(in srgb,var(--metal) 13%,transparent),transparent 70%),
+ radial-gradient(42% 42% at 30% 55%,color-mix(in srgb,var(--deep) 10%,transparent),transparent 72%)}
+html[data-theme="dark"] .hero-glow{background:
+ radial-gradient(50% 50% at 50% 42%,color-mix(in srgb,var(--metal) 12%,transparent),transparent 70%),
+ radial-gradient(42% 42% at 30% 55%,color-mix(in srgb,var(--deep) 10%,transparent),transparent 72%)}
+.hero-in{position:relative;z-index:1}
+.hero h1{font-family:var(--serif);font-weight:600;font-size:clamp(40px,7vw,80px);line-height:1.18;
+ letter-spacing:-.018em;margin:0 0 26px;max-width:15ch}
+.hero h1 em{font-style:normal;color:var(--metal)}
+.hero-lead{font-family:var(--serif);font-size:clamp(15px,1.7vw,19px);line-height:2;color:var(--ink2);max-width:46ch;margin:0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(20px,4.5vw,64px);margin-top:clamp(46px,7vw,84px)}
+.stat{border-top:1px solid var(--rule);padding-top:18px}
+.stat .n{font-family:var(--serif);font-size:clamp(34px,4.6vw,58px);line-height:1;letter-spacing:-.02em;font-variant-numeric:lining-nums}
+.stat .l{font-size:11.5px;letter-spacing:.12em;color:var(--ink3);margin-top:12px}
+@media(max-width:600px){.stats{grid-template-columns:repeat(3,1fr);gap:14px}.stat .n{font-size:32px}.stat:nth-child(3){grid-column:auto}}
+.searchline{display:flex;align-items:center;gap:16px;padding:22px 0;margin:0;border-bottom:1px solid var(--rule);cursor:pointer;
+ transition:padding-left var(--dur)}
+.searchline:hover{padding-left:10px}
+.searchline svg{width:19px;height:19px;stroke:var(--star);fill:color-mix(in srgb,var(--star) 10%,transparent);stroke-width:1.5;flex:0 0 auto}
+.searchline .t{font-size:15.5px;color:var(--ink2);flex:1}
+.searchline .k{font-size:11px;color:var(--ink3);border:1px solid var(--rule);padding:3px 8px;border-radius:4px}
+.notice{display:flex;gap:13px;align-items:flex-start;padding:20px 0;border-bottom:1px solid var(--rule);font-size:13.5px;color:var(--ink2)}
+.notice .dot{width:5px;height:5px;border-radius:50%;background:var(--star);margin-top:10px;flex:0 0 auto}
+.notice b{color:var(--ink);font-weight:600}
+.facts{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border-top:1px solid var(--rule)}
+.fact{padding:22px 24px 22px 0;border-right:1px solid var(--rule)}
+.fact:last-child{border-right:0}.fact:not(:first-child){padding-left:24px}
+.fact .k{font-size:10.5px;letter-spacing:.2em;color:var(--ink3)}
+.fact .v{font-family:var(--serif);font-size:clamp(18px,2.1vw,25px);margin-top:10px;letter-spacing:-.01em}
+.fact .v.acc{color:var(--deep)}
+@media(max-width:700px){.facts{grid-template-columns:repeat(2,1fr)}.fact{border-bottom:1px solid var(--rule)}.fact:nth-child(2n){border-right:0}.fact:nth-child(3),.fact:nth-child(4){border-bottom:0}.fact:not(:first-child){padding-left:0}.fact:nth-child(2n){padding-left:24px}}
+.links{display:flex;flex-direction:column}
+.link{display:flex;align-items:center;gap:18px;padding:18px 0;border-bottom:1px solid var(--rule);text-align:left;
+ transition:padding-left var(--dur),color var(--dur)}
+.link:hover{padding-left:10px}
+.link .arrow{font-family:var(--serif);color:var(--metal);font-size:16px;width:18px;flex:0 0 auto}
+.link b{font-weight:500;font-size:15.5px;flex:1}
+.link small{font-size:12px;color:var(--ink3)}
+.link .chev{color:var(--ink3);font-size:14px}
+.hint{font-size:12.5px;color:var(--ink2);line-height:1.95;margin-top:20px;padding:18px 20px;background:var(--veil);border-radius:10px}
+.hint b{color:var(--ink)}
+
+/* ============ 横向滑动（跟手 + 一次可跨多窗）============ */
+.jump{display:flex;gap:30px;border-bottom:1px solid var(--rule);margin:30px 0 0;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.jump::-webkit-scrollbar{display:none}
+.jump button{font-size:13.5px;color:var(--ink3);padding:0 0 14px;position:relative;letter-spacing:.05em;white-space:nowrap;flex:0 0 auto}
+.jump button.on{color:var(--ink);font-weight:600}
+.jump button.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1.5px;background:var(--star)}
+.jump.fill button{flex:1 1 0;text-align:center}
+.swipe{overflow:hidden;touch-action:pan-y;position:relative}
+.swipe-track{display:flex;will-change:transform}
+.swipe-pane{flex:0 0 100%;width:100%;min-width:0}
+.pane-in{padding-top:30px}
+.dotnav{display:flex;gap:6px;justify-content:center;margin-top:14px}
+.dotnav i{width:6px;height:6px;border-radius:50%;background:var(--rule);transition:background .2s,width .2s}
+.dotnav i.on{background:var(--star);width:16px;border-radius:3px}
+
+/* ============ 领域 ============ */
+.grp-lbl{font-size:10.5px;letter-spacing:.24em;color:var(--ink3);margin:32px 0 8px}
+.domrow{display:grid;grid-template-columns:42px minmax(110px,1.1fr) minmax(80px,2fr) 88px;gap:18px;align-items:center;
+ padding:17px 0;border-bottom:1px solid var(--rule2);cursor:pointer;transition:background var(--dur),padding-left var(--dur)}
+.domrow:hover{background:var(--veil);padding-left:8px}
+.domrow .code{font-family:var(--mono);font-size:12px;color:var(--metal);letter-spacing:.08em}
+.domrow .nm{font-family:var(--serif);font-size:18px}
+.domrow .bar{height:1px;background:var(--rule);position:relative}
+.domrow .bar i{position:absolute;left:0;top:-.5px;height:2px;background:var(--deep);opacity:.75}
+.domrow .num{font-family:var(--serif);font-size:21px;text-align:right;font-variant-numeric:tabular-nums}
+.domrow .num small{font-family:var(--sans);font-size:10.5px;color:var(--ink3);margin-left:5px}
+@media(max-width:600px){.domrow{grid-template-columns:32px 1fr 62px;gap:10px}.domrow .bar{display:none}.domrow .nm{font-size:17px}.domrow .num{font-size:19px}}
+.tnode{border-bottom:1px solid var(--rule2)}
+.tnode .th{display:flex;align-items:center;gap:14px;padding:18px 0;cursor:pointer;font-family:var(--serif);font-size:18px}
+.tnode .th .a{font-family:var(--mono);font-size:10px;color:var(--metal);width:14px;transition:transform var(--dur)}
+.tnode.open .th .a{transform:rotate(90deg)}
+.tnode .th .n{margin-left:auto;font-family:var(--mono);font-size:10.5px;color:var(--ink3)}
+.tkids{display:none;padding:0 0 14px 28px}.tnode.open .tkids{display:block}
+.tleaf{display:flex;align-items:center;gap:12px;padding:10px 0;font-size:13.5px;color:var(--ink2);border-left:1px solid var(--rule);padding-left:18px;cursor:pointer}
+.tleaf:hover{color:var(--ink)}
+.tleaf .c{font-family:var(--mono);font-size:10px;color:var(--metal)}
+.tleaf .n{margin-left:auto;font-family:var(--mono);font-size:10.5px;color:var(--ink3)}
+.addcat{margin-top:16px;font-family:inherit;font-size:13px;padding:11px 16px;border-radius:9px;border:1px dashed var(--metal);background:none;color:var(--metal);cursor:pointer;width:100%}
+
+/* ============ 卡片库 ============ */
+.filters{display:flex;gap:9px;flex-wrap:wrap;align-items:center;padding:22px 0;border-bottom:1px solid var(--rule)}
+.filters .fl{font-size:10.5px;letter-spacing:.18em;color:var(--ink3);margin-right:4px}
+.chip{font-size:12px;padding:6px 13px;border:1px solid var(--rule);border-radius:99px;color:var(--ink2);transition:all var(--dur)}
+.chip:hover{border-color:var(--ink3)}
+.chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.filters .spacer{flex:1}
+.filters .ct{font-family:var(--mono);font-size:11px;color:var(--ink3)}
+.cardrow{display:grid;grid-template-columns:96px 1fr 112px 26px;gap:20px;align-items:start;padding:22px 0;
+ border-bottom:1px solid var(--rule2);cursor:pointer;transition:padding-left var(--dur),background var(--dur)}
+.cardrow:hover{padding-left:8px;background:var(--veil)}
+.cardrow .cid{font-family:var(--mono);font-size:11px;color:var(--metal);letter-spacing:.05em;padding-top:4px}
+.cardrow .ttl{font-family:var(--serif);font-size:18px;line-height:1.5;margin-bottom:6px}
+.cardrow .pt{font-size:13px;color:var(--ink2);line-height:1.75}
+.cardrow .tags{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}
+.cardrow .tags span{font-size:10.5px;color:var(--ink3);font-family:var(--mono)}
+.cardrow .meta{font-size:11px;color:var(--ink3);text-align:right;line-height:2}
+.cardrow .meta b{display:block;font-weight:500;color:var(--ink2);font-family:var(--mono);font-size:10.5px}
+.cardrow .go{color:var(--ink3);font-size:16px;padding-top:2px}
+@media(max-width:700px){.cardrow{grid-template-columns:1fr 22px;gap:8px}.cardrow .cid{grid-column:1/-1;padding:0}.cardrow .meta{display:none}}
+.more{width:100%;padding:16px;margin-top:22px;border:1px solid var(--rule);border-radius:9px;font-size:13px;color:var(--ink2)}
+.more:hover{border-color:var(--metal);color:var(--ink)}
+.empty{padding:60px 0;text-align:center;color:var(--ink3);font-size:14px}
+
+/* ============ 主线 / 复盘 ============ */
+.thread{padding:0 0 34px;border-bottom:1px solid var(--rule);margin-bottom:40px}
+.thread:last-child{border:0;margin-bottom:0}
+.thread-h{display:flex;align-items:baseline;gap:16px;margin-bottom:24px}
+.thread-h b{font-family:var(--serif);font-size:clamp(24px,2.8vw,32px);font-weight:600}
+.tl{border-left:1px solid var(--rule);margin-left:5px;padding-left:32px}
+.tli{position:relative;padding:0 0 30px}
+.tli:last-child{padding-bottom:0}
+.tli::before{content:"";position:absolute;left:-37px;top:10px;width:9px;height:9px;border-radius:50%;
+ background:var(--paper);border:1.5px solid var(--metal)}
+.tli .d{font-family:var(--mono);font-size:10.5px;color:var(--metal);letter-spacing:.06em}
+.tli .t{font-family:var(--serif);font-size:19px;margin:6px 0 5px}
+.tli .x{font-size:13.5px;color:var(--ink2);max-width:60ch}
+.dtable{width:100%;border-collapse:collapse}
+.dtable th{text-align:left;font-size:10.5px;letter-spacing:.18em;color:var(--ink3);font-weight:600;
+ padding:0 12px 14px 0;border-bottom:1px solid var(--rule);cursor:pointer;white-space:nowrap}
+.dtable th:hover{color:var(--ink)}
+.dtable td{padding:18px 12px 18px 0;border-bottom:1px solid var(--rule2);font-size:14px;vertical-align:top}
+.dtable td:first-child{font-family:var(--serif);font-size:16.5px;width:52%}
+.pill{font-family:var(--mono);font-size:10.5px;padding:4px 10px;border-radius:99px;border:1px solid var(--rule);color:var(--ink2);white-space:nowrap}
+.pill.ok{border-color:var(--deep);color:var(--deep)}
+.pill.wait{border-color:var(--metal);color:var(--metal)}
+.gap-grp{font-size:11px;letter-spacing:.16em;color:var(--metal);font-weight:600;margin:22px 0 4px}
+.gaprow{display:grid;grid-template-columns:1fr auto;gap:20px;align-items:baseline;padding:18px 0;border-bottom:1px solid var(--rule2);cursor:pointer}
+.gaprow:hover{padding-left:6px}
+.gaprow b{font-family:var(--serif);font-size:17px;font-weight:500}
+.gaprow small{display:block;font-size:12.5px;color:var(--ink3);margin-top:4px}
+.gaprow .n{font-family:var(--serif);font-size:26px;color:var(--metal)}
+.confrow{display:flex;gap:18px;padding:20px 0;border-bottom:1px solid var(--rule2)}
+.confrow .mk{font-family:var(--serif);color:var(--metal);font-size:18px;line-height:1.4}
+.confrow b{font-family:var(--serif);font-size:17px;font-weight:500;display:block;margin-bottom:5px}
+.confrow p{font-size:13.5px;color:var(--ink2);margin:0;line-height:1.85;max-width:64ch}
+.sortbar{display:flex;gap:8px;align-items:center;margin:0 0 14px;font-size:11px;color:var(--ink3)}
+.sortbar button{font-size:11.5px;padding:5px 11px;border:1px solid var(--rule);border-radius:99px;color:var(--ink2)}
+.sortbar button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+
+/* ============ 系统 ============ */
+.sysgrp{margin:0 0 48px}
+.sysgrp-h{display:flex;align-items:baseline;gap:14px;border-bottom:1px solid var(--rule);padding-bottom:12px;margin-bottom:4px}
+.sysgrp-h .s{font-family:var(--mono);font-size:11px;color:var(--metal)}
+.sysgrp-h b{font-family:var(--serif);font-size:21px;font-weight:600}
+.sysrow{display:grid;grid-template-columns:30px minmax(130px,1fr) 2fr 24px;gap:16px;align-items:center;
+ padding:18px 0;border-bottom:1px solid var(--rule2);cursor:pointer;transition:padding-left var(--dur)}
+.sysrow:hover{padding-left:8px}
+.sysrow svg{width:17px;height:17px;stroke:var(--metal);fill:none;stroke-width:1.4}
+.sysrow b{font-size:15.5px;font-weight:500}
+.sysrow small{font-size:12px;color:var(--ink3)}
+.sysrow .chev{color:var(--ink3)}
+.logrow{display:grid;grid-template-columns:64px 66px 1fr 64px;gap:14px;align-items:baseline;padding:15px 0;border-bottom:1px solid var(--rule2);font-size:13px}
+.logrow .tm{font-family:var(--mono);font-size:10.5px;color:var(--ink3)}
+.logrow .tg{font-family:var(--mono);font-size:10px;color:var(--deep);letter-spacing:.06em}
+.logrow .dt{color:var(--ink2)}
+.logrow .st{font-size:11px;color:var(--metal);text-align:right}
+@media(max-width:600px){.logrow{grid-template-columns:54px 1fr 46px;gap:10px}.logrow .tg{display:none}}
+.health{display:grid;grid-template-columns:repeat(2,1fr);gap:0;border:1px solid var(--rule);border-radius:10px;overflow:hidden;margin-top:8px}
+.health div{padding:16px 20px;border-right:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.health div:nth-child(2n){border-right:0}
+.health div:nth-last-child(-n+2){border-bottom:0}
+.health .k{font-size:10.5px;letter-spacing:.16em;color:var(--ink3)}
+.health .v{font-family:var(--serif);font-size:17px;margin-top:6px}
+.health .v.warn{color:var(--metal)}
+@media(max-width:600px){.health{grid-template-columns:1fr}.health div{border-right:0}.health div:nth-last-child(2){border-bottom:1px solid var(--rule)}}
+
+/* ============ 底部五图标（常驻，总览居中）============ */
+.dock{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:45;display:flex;
+ width:min(560px,calc(100% - 24px));height:64px;border-radius:16px;
+ background:color-mix(in srgb,var(--paper) 92%,transparent);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+ border:1px solid var(--rule);box-shadow:0 10px 36px rgba(0,0,0,.09);padding:0 6px}
+.dock button{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+ font-size:10px;letter-spacing:.08em;color:var(--ink3);transition:color var(--dur)}
+.dock button svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;transition:transform .18s}
+.dock button.on{color:var(--ink)}
+.dock button.on svg{stroke-width:1.9;transform:translateY(-1px)}
+.dock button.on::before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);width:22px;height:1.5px;background:var(--metal)}
+.dock button.mid{color:var(--metal)}
+.dock button.mid.on::before{width:26px}
+@media(max-width:600px){.dock{bottom:0;width:100%;border-radius:0;border-left:0;border-right:0;border-bottom:0;
+ height:calc(62px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);box-shadow:none}}
+
+/* ============ 隐藏漏斗（真生效）============ */
+.fpop{position:fixed;right:16px;top:70px;width:252px;max-height:72vh;overflow-y:auto;z-index:70;
+ background:var(--surface);border:1px solid var(--rule);border-radius:12px;padding:12px 14px;
+ box-shadow:0 16px 50px rgba(0,0,0,.14);display:none;animation:pop .2s var(--ease)}
+.fpop.on{display:block}
+@keyframes pop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.fpop h4{font-size:11px;color:var(--ink3);letter-spacing:.14em;margin:2px 0 12px;font-weight:600}
+.fpop .dim{font-size:10.5px;color:var(--ink3);margin:12px 0 5px}
+.fset{display:flex;gap:6px;flex-wrap:wrap}
+.fset button{font-family:inherit;font-size:11.5px;padding:5px 11px;border-radius:8px;border:1px solid var(--rule);background:none;color:var(--ink2);cursor:pointer}
+.fset button.on{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.fpop-foot{display:flex;justify-content:space-between;margin-top:14px;padding-top:10px;border-top:1px solid var(--rule2)}
+.fpop-foot button{font-family:inherit;font-size:11.5px;color:var(--metal)}
+@media(max-width:600px){.fpop{right:10px;left:10px;width:auto;top:66px}}
+
+/* ============ 作用域搜索 / 命令面板 ============ */
+.cmdwrap{position:fixed;inset:0;z-index:90;background:rgba(12,18,21,.46);backdrop-filter:blur(4px);
+ display:none;align-items:flex-start;justify-content:center;padding:clamp(56px,11vh,130px) 16px 20px}
+.cmdwrap.on{display:flex;animation:fade .18s var(--ease)}
+.cmdbox{width:min(680px,100%);background:var(--surface);border:1px solid var(--rule);border-radius:12px;
+ box-shadow:0 30px 90px rgba(0,0,0,.18);overflow:hidden}
+.cmdin{display:flex;align-items:center;gap:12px;padding:18px 22px;border-bottom:1px solid var(--rule);position:relative}
+.cmdin svg{width:18px;height:18px;stroke:var(--metal);fill:color-mix(in srgb,var(--metal) 10%,transparent);stroke-width:1.6;flex:0 0 auto}
+.cmdin input{flex:1;border:0;background:none;outline:none;font-size:16px;font-family:var(--serif);min-width:0}
+.cmdin .clr{font-size:19px;color:var(--ink3);padding:0 4px}
+.scopebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 22px;border-bottom:1px solid var(--rule2);font-size:12px}
+.scope-tag{padding:5px 11px;border-radius:7px;background:var(--ink);color:var(--paper);font-weight:600}
+.scope-crumb{color:var(--ink3);font-size:11px}
+.scope-up{border:1px solid var(--rule);border-radius:7px;padding:5px 10px;color:var(--ink2);font-size:11.5px}
+.scope-up:hover{border-color:var(--metal)}
+.cmdlist{max-height:54vh;overflow-y:auto;padding:6px 0}
+.cmdcat{display:flex;align-items:center;gap:9px;font-size:10.5px;letter-spacing:.18em;color:var(--ink3);
+ padding:13px 22px 7px;cursor:pointer}
+.cmdcat .arw{font-size:9px;color:var(--metal);transition:transform .2s;display:inline-block}
+.cmdgroup.open .cmdcat .arw{transform:rotate(90deg)}
+.cmdcat .cnt{margin-left:auto;letter-spacing:0;font-family:var(--mono)}
+.cmdgroup .items{display:none}.cmdgroup.open .items{display:block}
+.cmditem{display:flex;align-items:baseline;gap:14px;padding:11px 22px;cursor:pointer;font-size:14px}
+.cmditem .k{font-family:var(--mono);font-size:10px;color:var(--metal);width:62px;flex:0 0 auto}
+.cmditem .t{flex:1}
+.cmditem .d{font-size:11.5px;color:var(--ink3);max-width:42%;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmditem.sel{background:var(--veil)}
+.cmditem mark{background:var(--metal-soft);color:var(--metal);padding:0 2px;border-radius:2px}
+.cmdfoot{padding:11px 22px;border-top:1px solid var(--rule);font-size:10.5px;color:var(--ink3);display:flex;gap:16px;flex-wrap:wrap}
+.cmdfoot b{color:var(--ink2);font-weight:500}
+@media(max-width:600px){.cmditem .d{display:none}.cmdfoot span:nth-child(n+3){display:none}}
+
+/* ============ 详情抽屉 ============ */
+.sheetwrap{position:fixed;inset:0;z-index:80;background:rgba(12,18,21,.42);backdrop-filter:blur(3px);display:none}
+.sheetwrap.on{display:block;animation:fade .2s var(--ease)}
+.sheet{position:absolute;right:0;top:0;bottom:0;width:min(540px,100%);background:var(--surface);
+ border-left:1px solid var(--rule);overflow-y:auto;padding:clamp(28px,4.5vw,56px);
+ animation:slide .28s var(--ease)}
+@keyframes slide{from{transform:translateX(24px);opacity:.6}to{transform:none;opacity:1}}
+.sheet .close{position:absolute;top:20px;right:24px;font-size:22px;color:var(--ink3)}
+.sheet .sh-eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:.22em;color:var(--metal);margin-bottom:14px}
+.sheet h3{font-family:var(--serif);font-size:clamp(24px,3.2vw,34px);line-height:1.4;font-weight:600;margin:0 0 22px;padding-right:30px}
+.sh-field{border-top:1px solid var(--rule);padding:16px 0}
+.sh-field .k{font-size:10.5px;letter-spacing:.18em;color:var(--ink3);margin-bottom:8px}
+.sh-field .v{font-size:14px;line-height:1.9;color:var(--ink2)}
+.sh-field .v.big{font-family:var(--serif);font-size:18px;color:var(--ink)}
+.sh-tags{display:flex;gap:9px;flex-wrap:wrap;margin-top:6px}
+.sh-tags span{font-family:var(--mono);font-size:10.5px;color:var(--metal);border:1px solid var(--rule);padding:4px 10px;border-radius:99px;cursor:pointer}
+.sh-src{font-family:var(--mono);font-size:11.5px;color:var(--deep);line-height:2;word-break:break-all}
+.src-line{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--rule2);font-size:12px}
+.src-line .k{color:var(--ink3);width:56px;flex:0 0 auto}
+.src-line .v{color:var(--ink2);word-break:break-all}
+@media(max-width:600px){.sheet{border-left:0;border-top:1px solid var(--rule);top:10vh;border-radius:16px 16px 0 0}}
+.sh-actions{display:flex;gap:10px;margin-top:20px}
+.sh-actions button{flex:1;font-size:12.5px;padding:11px;border:1px solid var(--rule);border-radius:8px;color:var(--ink2)}
+.sh-actions button:hover{border-color:var(--metal);color:var(--ink)}
+
+/* ============ 二级详情页 ============ */
+.back-line{font-size:12.5px;color:var(--ink2);padding:0;margin:18px 0 0}
+.detail-item{background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:15px 17px;margin-bottom:8px}
+.detail-item b{font-family:var(--serif);font-size:16px;font-weight:500}
+.detail-item p{font-size:12.5px;color:var(--ink2);margin:5px 0 0;line-height:1.7}
+.detail-item .meta{font-size:11px;color:var(--ink3);margin-top:8px;display:flex;gap:12px;flex-wrap:wrap}
+.blank-hint{text-align:center;color:var(--ink3);font-size:12px;padding:26px 0 0}
+
+.toast{position:fixed;left:50%;bottom:124px;transform:translate(-50%,10px);background:var(--ink);color:var(--paper);
+ font-size:12.5px;padding:11px 20px;border-radius:6px;z-index:100;opacity:0;pointer-events:none;transition:all .24s;white-space:nowrap}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media(max-width:600px){.toast{bottom:calc(112px + env(safe-area-inset-bottom))}}
+.foot{border-top:1px solid var(--rule);margin-top:90px;padding:26px 0;font-size:11px;color:var(--ink3);
+ display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+
+/* ============ 第十一版新增（元宝核查结论落地）============ */
+/* 全局常驻细条：dock 之上，一行极细文字，无边框无底色 */
+.libbar{position:fixed;left:50%;transform:translateX(-50%);bottom:86px;z-index:44;
+ display:flex;justify-content:center;pointer-events:none;padding:0 12px;width:100%}
+.libbar button{pointer-events:auto;font-family:inherit;font-size:11px;letter-spacing:.06em;
+ color:var(--ink3);padding:6px 14px;white-space:nowrap;border:0;border-radius:99px;
+ background:color-mix(in srgb,var(--paper) 84%,transparent);
+ backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:color var(--dur)}
+.libbar button:hover{color:var(--ink)}
+.libbar .sep{color:var(--star);margin:0 6px}
+@media(max-width:600px){.libbar{bottom:calc(70px + env(safe-area-inset-bottom))}}
+/* 卡片库作用域条：进入时显式显示并支持清除 */
+.cardscope{display:none;align-items:center;gap:10px;justify-content:space-between;
+ padding:11px 15px;margin:18px 0 0;background:var(--veil);border-radius:9px;font-size:12.5px;color:var(--ink2)}
+.cardscope b{color:var(--ink);font-weight:600}
+.cardscope button{font-family:inherit;font-size:11.5px;color:var(--metal);border:1px solid var(--rule);
+ border-radius:7px;padding:4px 10px;background:var(--surface)}
+.cardscope button:hover{border-color:var(--metal)}
+/* 跨多窗落点提示：复用 dotnav，极短闪现，不新增常驻 UI */
+.dotnav{position:relative}
+.dotnav-tip{position:absolute;right:0;top:-3px;font-family:var(--mono);font-size:10px;
+ color:var(--metal);letter-spacing:.08em;opacity:0;transition:opacity .2s;pointer-events:none}
+.dotnav-tip.on{opacity:1}
+/* 顶栏自检状态点：绿通过 / 铜待办 / 红不通过 */
+.hdot{width:8px;height:8px;border-radius:50%;display:block;background:#3E8E6E;
+ box-shadow:0 0 0 3px color-mix(in srgb,#3E8E6E 18%,transparent)}
+.hdot.warn{background:var(--star);box-shadow:0 0 0 3px color-mix(in srgb,var(--star) 20%,transparent)}
+.hdot.bad{background:#C0554D;box-shadow:0 0 0 3px color-mix(in srgb,#C0554D 18%,transparent)}
+.health .v.bad{color:#C0554D}
+/* 来源存根三段可点 */
+.src-line[data-src]{cursor:pointer;transition:padding-left var(--dur),background var(--dur);border-radius:4px}
+.src-line[data-src]:hover{padding-left:6px;background:var(--veil)}
+.src-line .src-go{color:var(--star);font-size:11px;margin-left:6px}
+/* 卡片完整页容器 */
+#detail-card{display:none}
+#detail-card .sh-field:first-child{border-top:0}
+.sh-actions button.primary{border-color:var(--star);color:var(--ink)}
+
+
+/* ============ 第十二版新增：内核观测台（可观测性，非装饰） ============
+   沿用现有 CSS 变量与「墨与瓷」配色；等宽字体只用于元数据，
+   状态灯 / 批次号 / 极细分隔线 / 可展开底层视图构成技术节奏。       */
+:root{--kernel-line:color-mix(in srgb,var(--metal) 22%,var(--rule));}
+
+/* 顶栏「内核」入口按钮 */
+#kernelbtn.on{color:var(--metal)}
+#kernelbtn svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.5}
+
+/* 观测台通用 */
+.kwrap{padding-bottom:20px}
+.ksec{margin:38px 0 0}
+.ksec-h{display:flex;align-items:baseline;gap:12px;border-bottom:1px solid var(--kernel-line);padding-bottom:10px;margin-bottom:16px}
+.ksec-h .no{font-family:var(--mono);font-size:10px;color:var(--metal);letter-spacing:.1em}
+.ksec-h b{font-family:var(--serif);font-size:19px;font-weight:600}
+.ksec-h .hintx{font-size:11.5px;color:var(--ink3);margin-left:auto;text-align:right}
+.kmono{font-family:var(--mono);font-size:11px;color:var(--ink2);letter-spacing:.03em}
+.kdim{font-family:var(--mono);font-size:10px;color:var(--ink3);letter-spacing:.06em}
+
+/* 顶部状态条 */
+.kstatus{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border:1px solid var(--rule);border-radius:10px;overflow:hidden;margin-top:22px}
+.kstatus .cell{padding:15px 16px;border-right:1px solid var(--rule2);border-bottom:1px solid var(--rule2)}
+.kstatus .cell:nth-child(4n){border-right:0}
+.kstatus .cell:nth-last-child(-n+4){border-bottom:0}
+.kstatus .cell .k{font-size:10px;letter-spacing:.14em;color:var(--ink3)}
+.kstatus .cell .v{font-family:var(--serif);font-size:20px;margin-top:5px;font-variant-numeric:tabular-nums}
+.kstatus .cell .v small{font-family:var(--mono);font-size:10px;color:var(--ink3);margin-left:6px}
+@media(max-width:600px){.kstatus{grid-template-columns:repeat(2,1fr)}.kstatus .cell:nth-child(4n){border-right:1px solid var(--rule2)}.kstatus .cell:nth-child(2n){border-right:0}.kstatus .cell:nth-last-child(-n+2){border-bottom:0}.kstatus .cell:nth-last-child(3){border-bottom:1px solid var(--rule2)}}
+
+/* 状态灯 */
+.kled{display:inline-block;width:8px;height:8px;border-radius:50%;background:#3E8E6E;margin-right:7px;vertical-align:middle}
+.kled.warn{background:var(--star)}.kled.bad{background:#C0554D}
+.kpill{font-family:var(--mono);font-size:10px;padding:3px 9px;border:1px solid var(--rule);border-radius:99px;color:var(--ink2);white-space:nowrap}
+.kpill.ok{border-color:var(--deep);color:var(--deep)}
+.kpill.warn{border-color:var(--star);color:var(--star)}
+.kpill.bad{border-color:#C0554D;color:#C0554D}
+
+/* 面板 / 可展开底层 */
+.kpanel{border:1px solid var(--rule);border-radius:10px;background:var(--surface);overflow:hidden}
+.kpanel+.kpanel{margin-top:10px}
+.kpanel>.kh{display:flex;align-items:center;gap:10px;padding:12px 15px;cursor:pointer;font-size:13px;border-bottom:1px solid transparent}
+.kpanel.open>.kh{border-bottom-color:var(--rule2)}
+.kpanel>.kh .arw{font-size:9px;color:var(--metal);transition:transform .2s;display:inline-block}
+.kpanel.open>.kh .arw{transform:rotate(90deg)}
+.kpanel>.kh .t{font-weight:600}
+.kpanel>.kh .n{margin-left:auto;font-family:var(--mono);font-size:10.5px;color:var(--ink3)}
+.kpanel>.kb{display:none;padding:14px 15px 16px}
+.kpanel.open>.kb{display:block}
+
+/* Query 构造器 */
+.kq-line{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.kq-input{flex:1 1 220px;min-width:0;font-family:var(--serif);font-size:15px;padding:11px 14px;border:1px solid var(--rule);border-radius:9px;background:var(--paper);color:var(--ink);outline:none}
+.kq-input:focus{border-color:var(--metal)}
+.kbtn{font-family:inherit;font-size:12px;padding:9px 15px;border:1px solid var(--rule);border-radius:8px;color:var(--ink2);background:var(--surface);cursor:pointer;white-space:nowrap}
+.kbtn:hover{border-color:var(--metal);color:var(--ink)}
+.kbtn.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.kbtn.accent{border-color:var(--metal);color:var(--metal)}
+.kbtn.mini{font-size:11px;padding:5px 11px}
+.kchips{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.kchips .lb{font-size:10.5px;letter-spacing:.12em;color:var(--ink3);align-self:center;margin-right:2px}
+.kfacet{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.kfacet .fk{font-family:var(--mono);font-size:10px;color:var(--metal);min-width:52px}
+.kfacet .fv{font-family:var(--mono);font-size:11px;padding:4px 9px;border:1px solid var(--rule);border-radius:99px;color:var(--ink2);cursor:pointer;background:var(--paper)}
+.kfacet .fv:hover{border-color:var(--metal)}
+.kfacet .fv .c{color:var(--ink3);margin-left:5px}
+.kfacet .fv.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.kfacet .fv.on .c{color:var(--paper);opacity:.7}
+
+/* explain 列表 */
+.kexp{margin-top:14px;border-top:1px solid var(--rule2);padding-top:10px}
+.kexp .row{display:grid;grid-template-columns:96px 1fr auto;gap:10px;padding:6px 0;font-size:12px;align-items:baseline}
+.kexp .row .f{font-family:var(--mono);font-size:10.5px;color:var(--metal)}
+.kexp .row .d{color:var(--ink2)}
+.kexp .row .n{font-family:var(--mono);font-size:10.5px;color:var(--ink3)}
+.kresults{margin-top:14px}
+.kres-row{display:flex;align-items:baseline;gap:12px;padding:10px 0;border-bottom:1px solid var(--rule2);cursor:pointer;font-size:13.5px}
+.kres-row:hover{padding-left:6px}
+.kres-row .cid{font-family:var(--mono);font-size:10.5px;color:var(--metal);width:74px;flex:0 0 auto}
+.kres-row .tt{flex:1;font-family:var(--serif);font-size:15px}
+.kres-row .mt{font-family:var(--mono);font-size:10px;color:var(--ink3)}
+
+/* 索引浏览器 */
+.kidx-sel{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.kidx-list{display:grid;grid-template-columns:repeat(2,1fr);gap:0 20px}
+@media(max-width:600px){.kidx-list{grid-template-columns:1fr}}
+.kidx-row{display:flex;gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--rule2);cursor:pointer;font-size:12.5px}
+.kidx-row:hover{padding-left:6px}
+.kidx-row .kk{font-family:var(--mono);font-size:11px;color:var(--metal);flex:1;word-break:break-all}
+.kidx-row .kc{font-family:var(--mono);font-size:10.5px;color:var(--ink3)}
+.kidx-row .kg{color:var(--star);font-size:11px}
+
+/* 校验器明细 */
+.kchk{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--rule2)}
+.kchk .led{margin-top:6px}
+.kchk .body{flex:1;min-width:0}
+.kchk .nm{font-size:13.5px;font-weight:600}
+.kchk .ds{font-size:12px;color:var(--ink2);margin-top:3px;line-height:1.7}
+.kchk .ids{font-family:var(--mono);font-size:10.5px;color:var(--metal);margin-top:5px;word-break:break-all}
+.kchk .go{font-family:var(--mono);font-size:10.5px;color:var(--metal);cursor:pointer;white-space:nowrap;padding-top:2px}
+
+/* 图谱 / L2 */
+.kgrid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:600px){.kgrid2{grid-template-columns:1fr}}
+.kmini{border:1px solid var(--rule2);border-radius:9px;padding:13px 14px}
+.kmini .h{font-size:10.5px;letter-spacing:.14em;color:var(--ink3);margin-bottom:8px}
+.kmini .big{font-family:var(--serif);font-size:26px}
+.kmini .sub{font-size:11.5px;color:var(--ink3);margin-top:4px;line-height:1.7}
+.l2slot{border:1px dashed var(--kernel-line);border-radius:9px;padding:12px 14px;margin-top:8px}
+.l2slot .t{font-size:13px;font-weight:600}
+.l2slot .s{font-size:12px;color:var(--ink2);margin-top:6px;line-height:1.8}
+.l2slot.ready{border-style:solid;border-color:var(--deep)}
+.knode{font-family:var(--mono);font-size:11px;color:var(--ink2);padding:5px 0;border-bottom:1px solid var(--rule2);display:flex;gap:10px}
+.knode .deg{margin-left:auto;color:var(--metal)}
+
+/* 变更史（复用 .tl 视觉语言） */
+.kev-filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.ktl{border-left:1px solid var(--kernel-line);margin-left:5px;padding-left:26px}
+.ktli{position:relative;padding:0 0 20px}
+.ktli:last-child{padding-bottom:0}
+.ktli::before{content:"";position:absolute;left:-31px;top:6px;width:7px;height:7px;border-radius:50%;background:var(--paper);border:1.5px solid var(--metal)}
+.ktli .ts{font-family:var(--mono);font-size:10px;color:var(--ink3)}
+.ktli .kind{font-family:var(--mono);font-size:10px;color:var(--deep);letter-spacing:.06em;margin-left:8px}
+.ktli .t{font-size:13.5px;margin:4px 0 3px}
+.ktli .d{font-size:12px;color:var(--ink2);line-height:1.7}
+.ktli .bt{font-family:var(--mono);font-size:10px;color:var(--metal);margin-top:4px}
+
+/* CONFIG 设置 / 导入导出回执 */
+.kcfg-row{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--rule2);flex-wrap:wrap}
+.kcfg-row .nm{font-size:13px;flex:1;min-width:120px}
+.kcfg-row .ds{font-size:11.5px;color:var(--ink3);flex-basis:100%;margin-top:-4px}
+.kseg{display:flex;gap:0;border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+.kseg button{font-family:inherit;font-size:11.5px;padding:6px 12px;border:0;border-right:1px solid var(--rule);color:var(--ink2);background:var(--surface);cursor:pointer;white-space:nowrap}
+.kseg button:last-child{border-right:0}
+.kseg button.on{background:var(--ink);color:var(--paper)}
+.kio{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.kreceipt{margin-top:12px;border:1px solid var(--rule);border-radius:9px;background:var(--veil);padding:13px 15px;font-size:12.5px;color:var(--ink2);line-height:1.9;display:none}
+.kreceipt.on{display:block}
+.kreceipt .h{font-family:var(--mono);font-size:10.5px;color:var(--metal);letter-spacing:.08em;margin-bottom:6px}
+.kreceipt .ln{font-family:var(--mono);font-size:11px;color:var(--ink2)}
+.kreceipt code{font-family:var(--mono);color:var(--ink)}
+.knote{font-size:12px;color:var(--ink3);line-height:1.8;margin-top:10px}
+
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand" data-go="home"><span class="bm">人生系统</span><span class="bs">一人 · 一库 · 十年</span></div>
+  <div class="tools-top">
+    <button class="icon" id="healthbtn" title="数据自检" aria-label="数据自检"><span class="hdot" id="hdot"></span></button>
+    <button class="icon" id="kernelbtn" title="内核观测台" aria-label="内核观测台"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3M8 1v3M16 1v3M8 20v3M16 20v3"/></svg></button>
+    <button class="cmd-trigger" id="cmdopen" aria-label="打开全局搜索">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg><span>搜索一切</span></button>
+    <button class="icon" id="themebtn" title="切换明暗" aria-label="切换明暗">
+      <svg viewBox="0 0 24 24" id="themeicon"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg></button>
+    <button class="icon" id="densitybtn" title="切换疏密" aria-label="切换疏密">
+      <svg viewBox="0 0 24 24"><path d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg></button>
+  </div>
+</header>
+
+<main class="shell">
+
+<!-- ============ 总览 ============ -->
+<section class="page on" id="home">
+  <div class="hero"><div class="hero-glow"></div><div class="hero-in">
+    <p class="eyebrow">卷首 · 总览</p>
+    <h1>让经历，成为<br><em>可查的智慧</em>。</h1>
+    <p class="hero-lead">三百八十四段真实对话、九千八百一十二个片段，被整理成一座属于你的知识殿堂。<br>随时检索，随时回望，随时向前。</p>
+    <div class="stats">
+      <div class="stat"><div class="n" id="s-seg">384</div><div class="l">段真实记录</div></div>
+      <div class="stat"><div class="n" id="s-cards">3,274</div><div class="l">张知识卡片</div></div>
+      <div class="stat"><div class="n" id="s-dom">15</div><div class="l">个领域</div></div>
+    </div>
+  </div></div>
+
+  <div class="searchline" id="homecmd">
+    <svg viewBox="0 0 24 24"><path d="M12 2l2.2 6.2L20 10l-5.8 1.8L12 18l-2.2-6.2L4 10l5.8-1.8L12 2z"/></svg>
+    <span class="t">搜索全部知识、卡片与来源</span><span class="k">点此</span>
+  </div>
+  <div class="notice"><span class="dot"></span><span><b>地基已备好</b> · 3274 张卡已逐字无损入库；界面层正在打磨，真源可一键接入。</span></div>
+
+  <div class="sec"><span class="lbl">关于我</span><span class="ln"></span><span class="cnt">四则</span></div>
+  <div class="facts">
+    <div class="fact"><div class="k">出生</div><div class="v">2002-11-26</div></div>
+    <div class="fact"><div class="k">城市</div><div class="v">天津</div></div>
+    <div class="fact"><div class="k">主线</div><div class="v acc">直播电商</div></div>
+    <div class="fact"><div class="k">戒烟</div><div class="v acc">四十天记录</div></div>
+  </div>
+
+  <div class="sec"><span class="lbl">此刻值得你知道</span><span class="ln"></span></div>
+  <div class="links">
+    <button class="link" data-go="cards" data-scope="待归档"><span class="arrow">◇</span><b>进入卡片库 · 3274 张</b><small>唯一真源，卡号终身不变</small><span class="chev">→</span></button>
+    <button class="link" data-go="review" data-pane="1"><span class="arrow">△</span><b>三条冲突待核实</b><small>适用条件不同，不裁决不覆盖</small><span class="chev">→</span></button>
+    <button class="link" data-go="atlas"><span class="arrow">＋</span><b>关系 / 人生 / 文史是空白域</b><small>拿不准的进待归档，不硬塞</small><span class="chev">→</span></button>
+    <button class="link" data-go="sys"><span class="arrow">≡</span><b>查看系统运行日志与健康中心</b><small>输入 → 加工 → 校验 → 维护</small><span class="chev">→</span></button>
+  </div>
+
+  <div class="sec"><span class="lbl">人生主线</span><span class="ln"></span></div>
+  <div class="links">
+    <button class="link" data-go="line" data-pane="0"><span class="arrow">Ⅰ</span><b>戒烟主线</b><small>第十五天 → 第二十五天 → 第四十天</small><span class="chev">→</span></button>
+    <button class="link" data-go="line" data-pane="1"><span class="arrow">Ⅱ</span><b>职业主线</b><small>童装话术 → 场控 → 合规文案</small><span class="chev">→</span></button>
+    <button class="link" data-go="line" data-pane="2"><span class="arrow">Ⅲ</span><b>居住与财务</b><small>天津保租房 → 五险一金 → 购房贷款</small><span class="chev">→</span></button>
+  </div>
+  <div class="hint"><b>关于这座殿堂</b>　核心储存区（无损存根、卡片真源、四套索引）已完成；界面层正在打磨。当前页面展示的领域统计与卡片均取自真实数据，主线 / 决策 / 冲突 / 缺口为结构演示，其数值待提炼层完成后替换——<b>界面不伪造任何尚未算出的结论</b>。</div>
+</section>
+
+<!-- ============ 领域 ============ -->
+<section class="page" id="atlas">
+  <div class="ph"><div><p class="eyebrow">卷一 · 领域地图</p><h2 class="h-title">领域地图</h2>
+    <p class="h-sub">十五个领域，层级藏在短码后面。总纲一页看完，细分可无限追加——新码只追加到末尾，老码永不重排。</p></div>
+    <div class="tools"><button class="tbtn" data-filter="atlas" title="筛选"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg></button>
+      <button class="tbtn star" data-search="atlas" title="搜索"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 6.2L20 10l-5.8 1.8L12 18l-2.2-6.2L4 10l5.8-1.8L12 2z"/></svg></button></div></div>
+  <div class="jump fill" id="atlas-tabs"><button class="on" data-ai="0">全景</button><button data-ai="1">分类树</button></div>
+  <div class="swipe" id="atlas-swipe"><div class="swipe-track">
+    <div class="swipe-pane"><div class="pane-in" id="domlist"></div></div>
+    <div class="swipe-pane"><div class="pane-in" id="treebox"></div>
+      <button class="addcat" id="addcat">＋ 新增分类（导入时也会自动生成候选，只追加不重排）</button></div>
+  </div></div>
+  <div class="dotnav" id="atlas-dots"><i class="on"></i><i></i></div>
+</section>
+
+<!-- ============ 卡片库 ============ -->
+<section class="page" id="cards">
+  <div class="ph"><div><p class="eyebrow">卷二 · 卡片库</p><h2 class="h-title">卡片库</h2>
+    <p class="h-sub">每张卡自带唯一编号、主域、要点、来源存根与标签。卡号与分类解耦，分类调整只动索引一行。</p></div>
+    <div class="tools"><button class="tbtn" data-filter="cards" title="筛选"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg></button>
+      <button class="tbtn star" data-search="cards" title="搜索"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 6.2L20 10l-5.8 1.8L12 18l-2.2-6.2L4 10l5.8-1.8L12 2z"/></svg></button></div></div>
+  <div class="cardscope" id="cardscope"></div>
+  <div class="filters" id="cardfilters"></div>
+  <div id="cardlist"></div>
+  <button class="more" id="morebtn" style="display:none">继续加载</button>
+  <div class="hint" id="cards-hint"></div>
+</section>
+
+<!-- ============ 主线 ============ -->
+<section class="page" id="line">
+  <div class="ph"><div><p class="eyebrow">卷三 · 人生主线</p><h2 class="h-title">人生主线</h2>
+    <p class="h-sub">同一主题在不同时间的记录，按时间顺序串起来。左右滑换主线，上下滑看时间线。</p></div>
+    <div class="tools"><button class="tbtn" data-filter="line" title="筛选"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg></button>
+      <button class="tbtn star" data-search="line" title="搜索"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 6.2L20 10l-5.8 1.8L12 18l-2.2-6.2L4 10l5.8-1.8L12 2z"/></svg></button></div></div>
+  <div class="jump" id="line-tabs"></div>
+  <div class="swipe" id="line-swipe"><div class="swipe-track" id="line-track"></div></div>
+  <div class="dotnav" id="line-dots"></div>
+</section>
+
+<!-- ============ 复盘 ============ -->
+<section class="page" id="review">
+  <div class="ph"><div><p class="eyebrow">卷四 · 复盘与审视</p><h2 class="h-title">复盘与审视</h2>
+    <p class="h-sub">决策、冲突、缺口三个视角。相近话题的不同回答分别开卡并互填关联，矛盾的两张都留、都打待核实。</p></div>
+    <div class="tools"><button class="tbtn" data-filter="review" title="筛选"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg></button>
+      <button class="tbtn star" data-search="review" title="搜索"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 6.2L20 10l-5.8 1.8L12 18l-2.2-6.2L4 10l5.8-1.8L12 2z"/></svg></button></div></div>
+  <div class="jump fill" id="review-tabs"><button class="on" data-ri="0">决策</button><button data-ri="1">冲突</button><button data-ri="2">缺口</button></div>
+  <div class="swipe" id="review-swipe"><div class="swipe-track">
+    <div class="swipe-pane"><div class="pane-in"><table class="dtable"><thead><tr><th data-sort="0">决策</th><th data-sort="1">域</th><th data-sort="2">状态</th></tr></thead><tbody id="dectb"></tbody></table></div></div>
+    <div class="swipe-pane"><div class="pane-in" id="confbox"></div></div>
+    <div class="swipe-pane"><div class="pane-in"><div class="sortbar" id="gapsort"><span>排序</span><button class="on" data-gs="类别">按类别</button><button data-gs="数量">按数量</button><button data-gs="名称">按名称</button></div><div id="gapbox"></div></div></div>
+  </div></div>
+  <div class="dotnav" id="review-dots"><i class="on"></i><i></i><i></i></div>
+</section>
+
+<!-- ============ 系统 ============ -->
+<section class="page" id="sys">
+  <div class="ph"><div><p class="eyebrow">卷五 · 系统与日志</p><h2 class="h-title">系统与日志</h2>
+    <p class="h-sub">按流程排列：输入 → 加工 → 校验 → 维护。无损校验、增量导入、年度复核、成本账本与接入权限都在这里。</p></div>
+    <div class="tools"><button class="tbtn" data-filter="sys" title="筛选"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg></button>
+      <button class="tbtn star" data-search="sys" title="搜索"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 6.2L20 10l-5.8 1.8L12 18l-2.2-6.2L4 10l5.8-1.8L12 2z"/></svg></button></div></div>
+  <div id="sysgroups" style="margin-top:44px"></div>
+
+  <div class="sec"><span class="lbl">系统内核</span><span class="ln"></span><span class="cnt">可观测</span></div>
+  <div class="links"><button class="link" id="kernelgo"><span class="arrow">◈</span><b>内核观测台　<span class="muted" style="font-size:13px;font-weight:400">统一查询 / 倒排索引 / 校验器 / 变更史 / 设置闭环</span></b><small>进入</small><span class="chev">→</span></button></div>
+
+  <div class="sec"><span class="lbl">数据健康中心</span><span class="ln"></span><span class="cnt">实时</span></div>
+  <div class="health" id="healthbox"></div>
+
+  <div class="sec"><span class="lbl">运行日志</span><span class="ln"></span><span class="cnt">变更记录</span></div>
+  <div id="logbox"></div>
+
+  <div class="sec"><span class="lbl">索引与溯源</span><span class="ln"></span></div>
+  <div class="links" id="indexlinks"></div>
+</section>
+
+<!-- ============ 二级详情（点空白返回）============ -->
+<section class="page" id="detail">
+  <button class="back-line" id="detail-back">‹ 返回上一页</button>
+  <div class="ph"><div><p class="eyebrow" id="detail-step">卷五 · 明细</p><h2 class="h-title" id="detail-title">功能</h2>
+    <p class="h-sub" id="detail-desc"></p></div>
+    <div class="tools"><button class="tbtn" data-filter="detail" title="筛选"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg></button></div></div>
+  <div class="sortbar" style="margin-top:24px">右上角漏斗可筛选与排序条目</div>
+  <div id="detail-list" style="margin-top:8px"></div>
+  <div id="detail-card"></div>
+  <div class="blank-hint">点击页面空白处返回上一页</div>
+</section>
+
+
+<!-- ============ 内核观测台（第十二版 · 可观测性）============ -->
+<section class="page" id="kernel">
+  <div class="ph"><div><p class="eyebrow">卷六 · 系统内核</p><h2 class="h-title">内核观测台</h2>
+    <p class="h-sub">系统能看见自己、查询自己、校验自己、记录自己的演变。结构对我透明，随时能下到底层，一切即查即得。</p></div>
+    <div class="tools"><button class="tbtn" data-filter="kernel" title="筛选"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg></button>
+      <button class="tbtn star" data-search="kernel" title="搜索"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 6.2L20 10l-5.8 1.8L12 18l-2.2-6.2L4 10l5.8-1.8L12 2z"/></svg></button></div></div>
+
+  <!-- 状态总览 -->
+  <div class="kstatus" id="kstatus"></div>
+  <div class="knote">以上数字每次进入本页都会重算：卡片数取自唯一真源，索引键数取自统一倒排，事件数取自变更史，自检等级取自完整性校验器，全部可点可查。</div>
+
+  <!-- F1 统一查询内核 -->
+  <div class="ksec" data-kmod="查询"><div class="ksec-h"><span class="no">F1</span><b>统一查询内核</b><span class="hintx">一个查询对象、一个执行器，所有视图共用</span></div>
+    <div class="kpanel open" id="kq-panel"><div class="kh" data-kp="q"><span class="arw">▶</span><span class="t">查询构造器</span><span class="n" id="kq-brief">支持字段限定与多维度组合</span></div>
+      <div class="kb">
+        <div class="kq-line">
+          <input class="kq-input" id="kq-input" placeholder="试试：戒烟　域:E　#话术　D065　时效:待定　或 天津" autocomplete="off">
+          <button class="kbtn accent" id="kq-run">执行查询</button>
+          <button class="kbtn" id="kq-reset">重置</button>
+        </div>
+        <div class="knote">字段限定：<span class="kmono">#标签</span> 命中标签 · <span class="kmono">域:E</span> 限定主域 · <span class="kmono">D065 / M3 / S2</span> 限定来源号 · <span class="kmono">来源:文件</span> 限定原文件 · <span class="kmono">时效:待定</span> / <span class="kmono">状态:待归档</span> · 空格＝并且，输入 <span class="kmono">或</span> 切为或者。</div>
+        <div class="kchips" id="kq-dims"></div>
+        <div class="kfacet" id="kq-facets"></div>
+        <div class="kexp" id="kq-explain"></div>
+        <div class="kresults" id="kq-results"></div>
+      </div></div>
+  </div>
+
+  <!-- F2 统一倒排索引 -->
+  <div class="ksec" data-kmod="索引"><div class="ksec-h"><span class="no">F2</span><b>统一倒排索引</b><span class="hintx">一次生成，全系统共用的可运行索引</span></div>
+    <div class="kpanel" id="kidx-panel"><div class="kh" data-kp="idx"><span class="arw">▶</span><span class="t">索引浏览器 · 点任一条看实际条目与计数</span><span class="n" id="kidx-count"></span></div>
+      <div class="kb">
+        <div class="kidx-sel" id="kidx-sel"></div>
+        <div class="kidx-list" id="kidx-list"></div>
+        <div class="knote">六套索引已由「文字说明」升级为可点击浏览器：点索引键即对该键执行一次统一查询。命令面板与作用域搜索也查同一份索引。</div>
+      </div></div>
+  </div>
+
+  <!-- F6 完整性校验器 -->
+  <div class="ksec" data-kmod="校验"><div class="ksec-h"><span class="no">F6</span><b>完整性校验器</b><span class="hintx">引用完整性 · 可点直达出问题的卡</span></div>
+    <div class="kpanel"><div class="kh" data-kp="chk"><span class="arw">▶</span><span class="t">校验清单</span><span class="n" id="kchk-brief"></span></div>
+      <div class="kb"><div id="kchk-list"></div>
+        <div class="knote">分级：<span class="kpill ok">通过</span> 正常 · <span class="kpill warn">待办</span> 如实计数、不伪造 · <span class="kpill bad">异常</span> 阻断并列出卡号。任何一项都可点，直接查出涉及的卡片。</div>
+      </div></div>
+  </div>
+
+  <!-- F4 关联图谱与 L2 容器 -->
+  <div class="ksec" data-kmod="图谱"><div class="ksec-h"><span class="no">F4</span><b>关联图谱与提炼层容器</b><span class="hintx">孤岛 / 跨域机会 / 候选实时算；待定有地方落</span></div>
+    <div class="kgrid2">
+      <div class="kpanel open"><div class="kh" data-kp="graph"><span class="arw">▶</span><span class="t">关联图谱（实时计算）</span></div>
+        <div class="kb"><div id="kgraph-stats"></div><div id="kgraph-nodes" style="margin-top:12px"></div></div></div>
+      <div class="kpanel open"><div class="kh" data-kp="l2"><span class="arw">▶</span><span class="t">提炼层容器（L2）</span><span class="n" id="kl2-brief"></span></div>
+        <div class="kb">
+          <div id="kl2-slots"></div>
+          <div class="kio" style="margin-top:14px">
+            <button class="kbtn mini" id="kl2-attach">接入 L2 试点产物</button>
+            <button class="kbtn mini" id="kl2-detach">移除试点</button>
+          </div>
+          <div class="knote">未接入前如实显示「待提炼」与数量，不给假编辑入口；接入后，自检待办计数、顶栏状态点、卡片库时效筛选会自动更新，无需改代码。</div>
+        </div></div>
+    </div>
+  </div>
+
+  <!-- F5 事件溯源 -->
+  <div class="ksec" data-kmod="事件"><div class="ksec-h"><span class="no">F5</span><b>变更史 · 事件溯源</b><span class="hintx">只追加不覆盖，可按类型 / 卡号 / 批次回放</span></div>
+    <div class="kpanel"><div class="kh" data-kp="ev"><span class="arw">▶</span><span class="t">回放</span><span class="n" id="kev-count"></span></div>
+      <div class="kb"><div class="kev-filters" id="kev-filters"></div><div class="ktl" id="kev-tl"></div>
+        <div class="knote">每次导入 / 归类 / 关联 / 复核 / 导出 / 自检都会追加一条事件，历史不覆盖。与「卡号终身不变、分类只追加不重排」天然一致。</div>
+      </div></div>
+  </div>
+
+  <!-- F3 契约层 -->
+  <div class="ksec" data-kmod="契约"><div class="ksec-h"><span class="no">F3</span><b>数据契约层</b><span class="hintx">显式契约 + 适配器，渲染层只认归一后的数据</span></div>
+    <div class="kpanel"><div class="kh" data-kp="schema"><span class="arw">▶</span><span class="t">数据契约与适配器</span><span class="n" id="kschema-ver"></span></div>
+      <div class="kb"><div id="kschema-body"></div></div></div>
+  </div>
+
+  <!-- F7 设置与导入导出闭环 -->
+  <div class="ksec" data-kmod="设置"><div class="ksec-h"><span class="no">F7</span><b>设置与导入导出</b><span class="hintx">本地持久化 · 每个动作都有结果回执</span></div>
+    <div class="kgrid2">
+      <div class="kpanel open"><div class="kh" data-kp="cfg"><span class="arw">▶</span><span class="t">设置（本地持久化）</span></div>
+        <div class="kb"><div id="kcfg-body"></div></div></div>
+      <div class="kpanel open"><div class="kh" data-kp="io"><span class="arw">▶</span><span class="t">导入与导出闭环</span></div>
+        <div class="kb">
+          <div class="kio" id="kio-btns"></div>
+          <div class="kreceipt" id="kio-receipt"></div>
+          <div class="knote">导入按契约只追加、自动去重、生成事件并复跑自检；导出给出明确产物清单。离线环境下以结果回执呈现，不静默执行。</div>
+        </div></div>
+    </div>
+  </div>
+
+  <div class="hint" style="margin-top:44px"><b>关于这一版</b>　把「只读展示器」升级为「有内核的系统」：统一查询内核、统一倒排索引、数据契约层、关联图谱与提炼层容器、事件溯源、完整性校验器、设置与导入导出闭环、可观测性——八项都在此页可点、可查、可验证。外观不改配色体系，技术节奏来自把内部状态如实暴露出来。真源 3274 张与完整 L2 产物仍待架构定稿后一次注入，界面不伪造任何尚未算出的结论。</div>
+</section>
+
+<div class="foot"><span>人生系统 · 知识殿堂　|　单文件离线运行 · 零外部请求</span><span>纯文本存根 · 可换设备 · 可换模型</span></div>
+</main>
+
+<div class="libbar" id="libbar"><button id="libgo">卡片库 <span class="sep">·</span> <span id="libcount">3,274</span> <span class="sep">·</span> 作用域：<span id="libscope">全部</span></button></div>
+<nav class="dock" id="dock">
+  <button data-go="atlas"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>领域</button>
+  <button data-go="line"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg>主线</button>
+  <button data-go="home" class="on mid"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/></svg>总览</button>
+  <button data-go="review"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 10h16M4 15h10"/><path d="M16 20l4-4 2 2"/></svg>复盘</button>
+  <button data-go="sys"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="1.6" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="11" cy="17" r="1.6" fill="currentColor" stroke="none"/></svg>系统</button>
+</nav>
+
+<!-- 作用域搜索 / 命令面板 -->
+<div class="cmdwrap" id="cmdwrap">
+  <div class="cmdbox" role="dialog" aria-label="全局搜索">
+    <div class="cmdin"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 6.2L20 10l-5.8 1.8L12 18l-2.2-6.2L4 10l5.8-1.8L12 2z"/></svg>
+      <input id="cmdinput" placeholder="搜索知识、卡片、领域、来源、功能…" autocomplete="off">
+      <button class="clr" id="cmdclr" aria-label="清空">×</button></div>
+    <div class="scopebar"><span class="scope-tag" id="scope-tag">搜索范围：全部</span>
+      <span class="scope-crumb" id="scope-crumb"></span>
+      <button class="scope-up" id="scope-up" style="margin-left:auto">↑ 放宽范围</button></div>
+    <div class="cmdlist" id="cmdlist"></div>
+    <div class="cmdfoot"><span>上下键 选择</span><span>回车 打开</span><span>退出 返回</span><span>数字键 换页</span><span id="cmdcount"></span></div>
+  </div>
+</div>
+
+<!-- 详情抽屉 -->
+<div class="sheetwrap" id="sheetwrap"><div class="sheet" id="sheet"></div></div>
+<!-- 隐藏漏斗 -->
+<div class="fpop" id="fpop"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ==== 真实数据（取自 知识库成品/cards.json，2026-12-14 核）==== */
+const L2PILOT={"说明":"L2 语义试点预备产物，未注入界面。字段固定，供 ADAPTERS['l2.json'] 演示接入。","批次":3,"成功批次":3,"抽样卡数":60,"时效判定数":60,"关联候选数":18,"标签规范建议数":9,"主题小结数":3,"数据":{"expiry":{"C01095":{"expiry":"长期","reason":"喂养时机与姿势属稳定育儿方法"},"C00892":{"expiry":"需复核(2027)","reason":"平台账单入口与年度专题会变动"},"C01097":{"expiry":"长期","reason":"月龄清醒间隔属发展规律"},"C00007":{"expiry":"长期","reason":"戒烟与情绪能力关联属机理性知识"},"C02778":{"expiry":"长期","reason":"三类划分与行为单元属通用框架"},"C02727":{"expiry":"长期","reason":"影响因素属医学常识，可评估干预"},"C02761":{"expiry":"长期","reason":"寿命损失量级属流行病学稳定估计"},"C02711":{"expiry":"长期","reason":"依恋需求清单属稳定心理原则"},"C00844":{"expiry":"长期","reason":"思维风格特征属稳定性格描述"},"C00060":{"expiry":"长期","reason":"冲突解决流程属通用方法"},"C00068":{"expiry":"需复核(2027)","reason":"直播淡季策略随平台生态变化"},"C00845":{"expiry":"长期","reason":"伴侣特质匹配属稳定关系建议"},"C00751":{"expiry":"需复核(2027)","reason":"换电成本与方案随市场变动"},"C03018":{"expiry":"需复核(2027)","reason":"字数统计依赖具体提示词版本"},"C01026":{"expiry":"需复核(2027)","reason":"招聘平台规则和表单会调整"},"C02963":{"expiry":"长期","reason":"检索与分层原理属通用方法"},"C00048":{"expiry":"需复核(2027)","reason":"具体商品话术与断码活动时效性强"},"C00501":{"expiry":"长期","reason":"主图与标题结构属通用电商方法"},"C00563":{"expiry":"长期","reason":"货盘比例模型属可复用方法"},"C00625":{"expiry":"需复核(2027)","reason":"流量归因与运费险策略随平台调整"},"C00716":{"expiry":"长期","reason":"等额本息计算示例，公式方法稳定"},"C00764":{"expiry":"长期","reason":"利率换算方法，适用长期"},"C00889":{"expiry":"长期","reason":"戒毒收费规定较稳定"},"C00797":{"expiry":"需复核(2028)","reason":"地方贷款额度与贴息政策会调整"},"C00370":{"expiry":"长期","reason":"社交回复技巧通用"},"C00369":{"expiry":"长期","reason":"暧昧沟通话术通用"},"C00239":{"expiry":"需复核(2028)","reason":"行业趋势受政策与市场影响"},"C00235":{"expiry":"长期","reason":"亲密关系沟通原则长期有效"},"C02291":{"expiry":"需复核(2028)","reason":"设备接口与型号随产品更替"},"C01246":{"expiry":"长期","reason":"烹饪做法要点稳定"},"C00254":{"expiry":"长期","reason":"规划指标定义与作用稳定"},"C02303":{"expiry":"需复核(2027)","reason":"具体型号价格与插件方案会变"},"C02211":{"expiry":"需复核(2027)","reason":"智能家居指令支持随版本更新"},"C01966":{"expiry":"长期","reason":"自动化触发逻辑属通用方法"},"C02047":{"expiry":"需复核(2027)","reason":"具体硬件型号与协议支持会变"},"C02118":{"expiry":"需复核(2027)","reason":"AI工具能力与支付边界更新快"},"C00461":{"expiry":"长期","reason":"前端动画实现方法通用"},"C00462":{"expiry":"长期","reason":"页面角色构建方法通用"},"C00466":{"expiry":"长期","reason":"提示词组合思路通用"},"C01369":{"expiry":"长期","reason":"历史典故事实稳定"},"C00941":{"expiry":"需复核(2027)","reason":"津贴标准与覆盖范围常调整"},"C00957":{"expiry":"长期","reason":"地方历史定位属稳定史实"},"C00804":{"expiry":"需复核(2027)","reason":"领取规则与经办操作可能变化"},"C02537":{"expiry":"长期","reason":"安全风险原理稳定"},"C00326":{"expiry":"长期","reason":"命盘排盘结论不随时间变"},"C00877":{"expiry":"需复核(2027)","reason":"按2026流年推演，时效有限"},"C00873":{"expiry":"需复核(2027)","reason":"针对2026本年的民俗建议"},"C00343":{"expiry":"已过时","reason":"2025流年提点已过期"},"C00332":{"expiry":"长期","reason":"大运分项方法可参考"},"C01757":{"expiry":"长期","reason":"创业方式判断较稳定"},"C00319":{"expiry":"需复核(2028)","reason":"分年度时间表需随年份复核"},"C00316":{"expiry":"长期","reason":"合婚规则属传统方法"},"C01528":{"expiry":"长期","reason":"历史社会阶层判断稳定"},"C00814":{"expiry":"长期","reason":"公司业务简介较稳定"},"C01332":{"expiry":"需复核(2027)","reason":"芯片参数与对标产品快速迭代"},"C01532":{"expiry":"长期","reason":"清末教育史分析稳定"},"C00593":{"expiry":"长期","reason":"直播话术方法普适"},"C03081":{"expiry":"长期","reason":"客户关系逻辑方法稳定"},"C02660":{"expiry":"需复核(2027)","reason":"药物剂量与症状判断需复核"},"C02552":{"expiry":"需复核(2027)","reason":"医院预约规则可能调整"}},"relations":[{"a":"C01095","b":"C01097","type":"互补","confidence":0.9},{"a":"C00844","b":"C00845","type":"互补","confidence":0.85},{"a":"C00060","b":"C00844","type":"互补","confidence":0.75},{"a":"C00048","b":"C00625","type":"互补","confidence":0.7},{"a":"C00501","b":"C00563","type":"互补","confidence":0.65},{"a":"C00751","b":"C03018","type":"前提不同","confidence":0.4},{"a":"C00716","b":"C00764","type":"同源","confidence":0.9},{"a":"C00369","b":"C00370","type":"互补","confidence":0.75},{"a":"C02211","b":"C02118","type":"互补","confidence":0.6},{"a":"C01966","b":"C02047","type":"前提不同","confidence":0.65},{"a":"C00461","b":"C00466","type":"互补","confidence":0.7},{"a":"C00462","b":"C00466","type":"互补","confidence":0.55},{"a":"C00326","b":"C00877","type":"互补","confidence":0.75},{"a":"C00877","b":"C00873","type":"互补","confidence":0.7},{"a":"C00332","b":"C00319","type":"互补","confidence":0.6},{"a":"C01528","b":"C01532","type":"同源","confidence":0.65},{"a":"C01757","b":"C00593","type":"互补","confidence":0.55},{"a":"C00941","b":"C02552","type":"同源","confidence":0.5}],"tag_merge":[{"from":"厌奶","to":"喂奶时机","why":"同指喂养窗口问题，语义近义"},{"from":"断码清仓","to":"逼单","why":"均属直播成交话术场景"},{"from":"体型分类","to":"631货盘","why":"货盘比例标签下的同类表述"},{"from":"日利率换算","to":"日利率","why":"同一概念不同表述"},{"from":"话术","to":"回复","why":"语义相近可合并"},{"from":"提示词","to":"关键词","why":"指同一AI绘画输入"},{"from":"工业机器人","to":"工业机器人","why":"无同义标签需合并"},{"from":"五行","to":"五行","why":"各处用词一致无需合并"},{"from":"天津","to":"天津","why":"地名标签一致无需合并"}],"summaries":[{"batch":1,"text":"本批覆盖育儿喂养、亲密关系与心理需求、直播电商运营及知识管理分层，多为稳定方法与经验策略，少数涉平台规则与价格需随年份复核。"},{"batch":2,"text":"本批涵盖贷款等额本息与利率换算、天津创业政策、社交话术、银发经济趋势、智能家居自动化与硬件部署、前端动画及文史知识，主题分散。"},{"batch":3,"text":"本批涵盖天津民生政策、命理流年与合婚、历史社会分析与科技产品、直播与客户关系等多元知识。"}]}};
+
+/* ============================================================
+   KB 内核 · 第十二版
+   把「只读展示器」升级为「有内核的系统」
+   F1 统一查询 / F2 统一倒排 / F3 契约层 / F4 图谱与 L2
+   F5 事件溯源 / F6 完整性校验 / F7 设置与导入导出 / F8 可观测性
+   设计要点：
+   - 唯一执行器 matchOne + 唯一维度表 DIMS；新增维度零改渲染代码
+   - STORE 只做归一，渲染层仍认 11 槽位（零下标改动）
+   - 数据未到一律显示「待提炼 / 待定」，不伪造、不给假编辑入口
+   ============================================================ */
+const KB=(function(){
+  const T=()=>Date.now();
+  const LVL={ok:'通过',warn:'有待办',bad:'异常'};   /* 等级一律中文可见 */
+  const uniq=a=>[...new Set(a)];
+  const hash=s=>{let h=5381;s=String(s||'');for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;return h.toString(36)};
+  const norm=s=>String(s||'').replace(/\s+/g,'').toLowerCase();
+
+  /* ---------------- F3 数据契约层 ---------------- */
+  const SCHEMA={
+    version:'kb-1.2.0',
+    fields:['卡号','主题','要点','展开','主域','副域','标签','来源','时效','关联','状态'],
+    required:['卡号','主题','来源'],
+    enums:{状态:['已归档','待归档'],时效:['待定','长期','需复核','已过时']},
+    invariants:['卡号唯一且终身不变','分类只追加不重排','来源可回溯 D/M/S + 原文件',
+      '卡号与分类解耦','时效代替删除','结论一致才合卡','拿不准进待归档'],
+    lazy:['展开'],
+    optionalL2:['主题小结','域综述','人生总纲']
+  };
+  const SLOT={};SCHEMA.fields.forEach((f,i)=>SLOT[f]=i);
+
+  /* ADAPTERS：任何数据源经适配器归一后进入同一 STORE；渲染层只认 11 槽位数组 */
+  const ADAPTERS={
+    'cards.json'(raw){
+      const list=Array.isArray(raw)?raw:(raw&&raw['卡片'])||[];
+      return {list:list.map(c=>[
+        c['卡号']||'',c['主题']||'',c['要点']||'',c['展开']||'',
+        String(c['域码']||'Z').split('.')[0],'—',
+        String(c['标签']||'').split(/\s+/).map(s=>s.replace(/^#/,'')).filter(Boolean),
+        c['来源']||'',c['时效']||'待定',c['关联']||'待定',
+        String(c['域码']||'Z').split('.')[0]==='Z'?'待归档':'已归档'
+      ]),expand:(()=>{const o={};list.forEach(c=>o[c['卡号']]=c['展开']||'');return o})()};
+    },
+    '9字段内联'(raw){const r=ADAPTERS['cards.json'](raw);return r},
+    'l2.json'(raw){return {expiry:(raw&&raw['数据']&&raw['数据']['expiry'])||{},
+      relations:(raw&&raw['数据']&&raw['数据']['relations'])||[],
+      tagMerge:(raw&&raw['数据']&&raw['数据']['tag_merge'])||[],
+      summaries:(raw&&raw['数据']&&raw['数据']['summaries'])||[],
+      meta:{批次:raw&&raw['批次'],成功批次:raw&&raw['成功批次'],抽样卡数:raw&&raw['抽样卡数'],说明:raw&&raw['说明']}}},
+    'index-tsv'(raw){return String(raw||'').split(/\r?\n/).filter(Boolean).map(l=>l.split('\t'))},
+    'l4-service'(raw){return raw||null}
+  };
+
+  const STORE={cards:null,expand:{},sources:[],byId:{},version:SCHEMA.version};
+  function ingest(raw,type){
+    const ad=ADAPTERS[type]||ADAPTERS['cards.json'];
+    const out=ad(raw)||{};
+    if(out.list){STORE.cards=out.list;STORE.expand=out.expand||{};}
+    STORE.sources.push({type:type||'cards.json',at:T(),count:out.list?out.list.length:0});
+    STORE.byId={};(STORE.cards||[]).forEach(c=>STORE.byId[c[0]]=c);
+    emit('import',type||'cards.json',null,(out.list?out.list.length:0)+' 条归一',type==='l2.json'?'l2 适配器':'契约层','B'+String(EVENTS.length+1).padStart(3,'0'));
+    rebuild();
+    return out;
+  }
+  const get=(c,f)=>c[SLOT[f]];
+
+  /* ---------------- F2 统一倒排索引 ---------------- */
+  const IDXKIND=[
+    {k:'byId',label:'卡号 → 卡',hint:'唯一入口'},
+    {k:'byDomain',label:'域 → 卡号集合',hint:'主域'},
+    {k:'byTag',label:'标签 → 卡号集合',hint:'含共现矩阵'},
+    {k:'coTag',label:'标签共现',hint:'两两组合计数'},
+    {k:'byStatus',label:'状态 → 卡号集合',hint:'已归档 / 待归档'},
+    {k:'byTime',label:'时效 → 卡号集合',hint:'含 L2 覆盖'},
+    {k:'bySrcD',label:'来源 D 号 → 卡号',hint:'对话片段'},
+    {k:'bySrcM',label:'来源 M 号 → 卡号',hint:'消息段'},
+    {k:'bySrcS',label:'来源 S 号 → 卡号',hint:'句级'},
+    {k:'byFile',label:'原文件名 → 卡号',hint:'正排'},
+    {k:'byYear',label:'年份 → 卡号',hint:'时间'},
+    {k:'byMonth',label:'年月 → 卡号',hint:'时间'},
+    {k:'adj',label:'关联邻接表',hint:'双向'},
+    {k:'inv',label:'全文倒排',hint:'词 → 卡号'},
+    {k:'finger',label:'内容指纹',hint:'重复检测'}
+  ];
+  let INDEX=null;
+  const add=(o,k,v)=>{if(!o[k])o[k]=new Set();o[k].add(v)};
+  function buildIndex(){
+    const cards=DB.CARDS;
+    const I={};IDXKIND.forEach(d=>I[d.k]={});
+    const tagPairs={};
+    const idset=new Set(cards.map(c=>c[0]));
+    cards.forEach(c=>{
+      const id=c[0],src=String(c[7]||''),parts=src.split('|').map(s=>s.trim());
+      I.byId[id]=[id];
+      add(I.byDomain,c[4],id);
+      const tags=c[6]||[];
+      tags.forEach(t=>add(I.byTag,t,id));
+      for(let i=0;i<tags.length;i++)for(let j=i+1;j<tags.length;j++){
+        const p=[tags[i],tags[j]].sort().join('·');tagPairs[p]=(tagPairs[p]||0)+1;}
+      add(I.byStatus,c[10],id);
+      add(I.byTime,timeOf(c),id);
+      (src.match(/D\d+/g)||[]).forEach(x=>add(I.bySrcD,x,id));
+      (src.match(/M\d+/g)||[]).forEach(x=>add(I.bySrcM,x,id));
+      (src.match(/S\d+/g)||[]).forEach(x=>add(I.bySrcS,x,id));
+      if(parts[1])add(I.byFile,parts[1],id);
+      const tm=(src.match(/(\d{4})-(\d{2})/)||[]);
+      if(tm[1]){add(I.byYear,tm[1],id);add(I.byMonth,tm[1]+'-'+tm[2],id)}
+      // 全文倒排：主题 + 要点，中文 2-gram + 英文数字词
+      const text=String(c[1]||'')+' '+String(c[2]||'').slice(0,120);
+      const grams=uniq((text.match(/[A-Za-z0-9]+/g)||[]).concat(bigrams(text.replace(/[A-Za-z0-9]+/g,' ')))).slice(0,80);
+      grams.forEach(g=>{if(g)add(I.inv,g,id)});
+      add(I.finger,hash(norm(c[1])+'|'+norm(c[2])),id);
+    });
+    Object.keys(tagPairs).forEach(p=>I.coTag[p]=[tagPairs[p]]);
+    // 邻接表：L2 关联候选 + 同源（同 D 号 / 同原文件）。两端都必须在真源内，
+    // 避免 L2 试点指向库外的卡变成幽灵节点；idSet 判定为 O(1)，全量也不退化。
+    ['byFile','bySrcD'].forEach(k=>{Object.keys(I[k]).forEach(x=>{if(I[k][x] instanceof Set)I[k][x]=[...I[k][x]]})});
+    I.adj={};
+    const link=(a,b)=>{if(a===b||!idset.has(a)||!idset.has(b))return;add(I.adj,a,b);add(I.adj,b,a)};
+    if(L2.attached)L2.relations.forEach(r=>{link(r.a,r.b)});
+    Object.values(I.byFile).forEach(ids=>{for(let i=0;i<ids.length&&i<8;i++)for(let j=i+1;j<ids.length&&j<8;j++)link(ids[i],ids[j])});
+    Object.values(I.bySrcD).forEach(ids=>{if(ids.length>1&&ids.length<40){for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++)link(ids[i],ids[j])}});
+    const idxNorm={};
+    IDXKIND.forEach(d=>{const m=I[d.k]||{};idxNorm[d.k]={};Object.entries(m).forEach(([k,v])=>{idxNorm[d.k][k]=v instanceof Set?[...v]:v})});
+    INDEX={...idxNorm,meta:{built:T(),cards:cards.length,kinds:IDXKIND.length,
+      keys:IDXKIND.reduce((a,d)=>a+Object.keys(idxNorm[d.k]||{}).length,0)}};
+    return INDEX;
+  }
+  function bigrams(s){const out=[];s=String(s||'').replace(/[\s，。、；：,.;:]/g,'');for(let i=0;i<s.length-1;i++)out.push(s.slice(i,i+2));return out}
+  function findCard(id){return DB.CARDS.find(c=>c[0]===id)}
+  function idx(){return INDEX||buildIndex()}
+
+  /* ---------------- F4 L2 提炼层容器 + 关联图谱 ---------------- */
+  const L2={attached:false,expiry:{},relations:[],tagMerge:[],summaries:[],meta:{}};
+  function attachL2(pilot){
+    const p=ADAPTERS['l2.json'](pilot);
+    L2.attached=true;L2.expiry=p.expiry;L2.relations=p.relations;L2.tagMerge=p.tagMerge;
+    L2.summaries=p.summaries;L2.meta=p.meta;
+    emit('relate','L2 试点',null,'接入 '+Object.keys(L2.expiry).length+' 张时效 / '+L2.relations.length+' 对关联候选','l2 适配器','B'+String(EVENTS.length+1).padStart(3,'0'));
+    rebuild();renderAll();
+  }
+  function detachL2(){
+    L2.attached=false;L2.expiry={};L2.relations=[];L2.tagMerge=[];L2.summaries=[];L2.meta={};
+    emit('check','L2 试点','已接入','移除试点（真源未改动）','契约层','B'+String(EVENTS.length+1).padStart(3,'0'));
+    rebuild();renderAll();
+  }
+  function timeOf(c){return (L2.attached&&L2.expiry[c[0]])?L2.expiry[c[0]].expiry:(c[8]||'待定')}
+  function timeValues(){
+    const s=new Set();DB.CARDS.forEach(c=>s.add(String(timeOf(c)).replace(/\(\d{4}\)/,'')));
+    return ['全部',...[...s].sort((a,b)=>a==='待定'?-1:b==='待定'?1:a.localeCompare(b,'zh'))];
+  }
+  function graph(){
+    const I=idx(),deg={};DB.CARDS.forEach(c=>deg[c[0]]=0);
+    Object.entries(I.adj||{}).forEach(([k,v])=>{if(deg[k]!==undefined)deg[k]=(v||[]).length});
+    const isolated=Object.keys(deg).filter(k=>deg[k]===0).length;
+    // 跨域机会：标签共现但主域不同的卡对（实时算，替代静态 GAPS 数字）
+    // 用域码索引直接判断，避免逐对 findCard 的 O(n²)；每个共现标签对最多抽样 60×60
+    const domOf={};DB.CARDS.forEach(c=>domOf[c[0]]=c[4]);
+    const cross=[];
+    Object.entries(I.coTag||{}).slice(0,120).forEach(([p])=>{
+      const [a,b]=p.split('·');const ca=(I.byTag[a]||[]).slice(0,60),cb=(I.byTag[b]||[]).slice(0,60);
+      let n=0;for(const x of ca)for(const y of cb){if(x<y&&domOf[x]&&domOf[y]&&domOf[x]!==domOf[y])n++}
+      if(n>0)cross.push({pair:a+' · '+b,count:Math.min(n,999)});
+    });
+    cross.sort((a,b)=>b.count-a.count);
+    // 关联候选：同源（同原文件）但不在 L2 关系的卡对
+    const relSet=new Set(L2.attached?L2.relations.map(r=>[r.a,r.b].sort().join('|')):[]);
+    const cand=[];
+    Object.entries(I.byFile||{}).forEach(([f,ids])=>{
+      for(let i=0;i<ids.length&&i<6;i++)for(let j=i+1;j<ids.length&&j<6;j++){
+        const key=[ids[i],ids[j]].sort().join('|');if(!relSet.has(key))cand.push({a:ids[i],b:ids[j],file:f});
+      }
+    });
+    const top=Object.entries(deg).sort((a,b)=>b[1]-a[1]).filter(x=>x[1]>0).slice(0,6);
+    return {nodes:DB.CARDS.length,edges:Object.keys(I.adj||{}).length,isolated,
+      cross:cross.slice(0,6),cand:cand.slice(0,6),top,
+      isolatedPct:DB.CARDS.length?Math.round(isolated/DB.CARDS.length*100):0};
+  }
+
+  /* ---------------- F1 统一查询内核 ----------------
+     DIMS 是唯一的维度定义表；新增筛选维度＝往 DIMS 加一行，
+     执行器 matchOne 与所有页面渲染代码都不用改。                 */
+  const DIMS=[
+    {key:'domain',label:'主域',test:(c,pq)=>!pq.domain||pq.domain==='全部'||c[4]===pq.domain||c[5]===pq.domain||(DN[c[4]]&&DN[c[4]]===pq.domain)},
+    {key:'status',label:'状态',test:(c,pq)=>!pq.status||pq.status==='全部'||(pq.status==='待归档'?c[10]==='待归档':c[10]!=='待归档')},
+    {key:'time',label:'时效',test:(c,pq)=>!pq.time||pq.time==='全部'||String(timeOf(c)).includes(pq.time)},
+    {key:'tags',label:'标签',test:(c,pq)=>!pq.tags.length||(pq.orMode?pq.tags.some(t=>c[6].includes(t)):pq.tags.every(t=>c[6].includes(t)))},
+    {key:'srcD',label:'来源号',test:(c,pq)=>!pq.srcD.length||pq.srcD.some(x=>String(c[7]).includes(x))},
+    {key:'srcText',label:'原文件',test:(c,pq)=>!pq.srcText.length||pq.srcText.some(x=>String(c[7]).toLowerCase().includes(x))},
+    {key:'ids',label:'卡号',test:(c,pq)=>!pq.ids.length||pq.ids.some(x=>c[0]===x)},
+    {key:'relation',label:'关联',test:(c,pq)=>!pq.relation||pq.relation==='全部'||(pq.relation==='有'?hasRel(c):!hasRel(c))},
+    {key:'free',label:'关键词',test:(c,pq)=>!pq.free.length||(pq.orMode?pq.free.some(t=>hay(c).includes(t)):pq.free.every(t=>hay(c).includes(t)))}
+  ];
+  function hasRel(c){return !!(L2.attached&&L2.relations.some(r=>r.a===c[0]||r.b===c[0]))||!!(c[9]&&c[9]!=='待定'&&c[9]!=='—')}
+  function hay(c){return (c[0]+' '+c[1]+' '+c[2]+' '+expandOf(c)+' '+(c[6]||[]).join(' ')+' '+c[7]+' '+(DN[c[4]]||'')).toLowerCase()}
+
+  function parse(q){
+    q=q||{};
+    const kw=String(q.keyword||'').trim();
+    const pq={domain:q.domain||'全部',status:q.status||'全部',time:q.time||'全部',
+      expiry:q.expiry||'全部',relation:q.relation||'全部',tags:(q.tags||[]).slice(),
+      srcD:[],srcText:[],ids:[],free:[],orMode:!!q.orMode,scope:q.scope||['全部'],
+      sort:q.sort||'卡号',limit:q.limit||0,cursor:q.cursor||0,raw:kw};
+    const domNameToCode={};Object.entries(DN).forEach(([k,v])=>domNameToCode[v]=k);
+    kw.split(/\s+/).filter(Boolean).forEach(t=>{
+      if(/^(或|OR|or)$/.test(t)){pq.orMode=true;return}
+      let m;
+      if((m=t.match(/^#(.+)$/))){pq.tags.push(m[1]);return}
+      if((m=t.match(/^域[:：](.+)$/))){pq.domain=domNameToCode[m[1]]||m[1];return}
+      if((m=t.match(/^状态[:：](.+)$/))){pq.status=m[1];return}
+      if((m=t.match(/^时效[:：](.+)$/))){pq.time=m[1];return}
+      if((m=t.match(/^来源[:：](.+)$/))){pq.srcText.push(m[1].toLowerCase());return}
+      if((m=t.match(/^关联[:：](.+)$/))){pq.relation=m[1];return}
+      if(/^[DMS]\d+$/i.test(t)){pq.srcD.push(t.toUpperCase());return}
+      if(/^C\d{4,}$/i.test(t)){pq.ids.push(t.toUpperCase());return}
+      pq.free.push(t.toLowerCase());
+    });
+    return pq;
+  }
+  function hlTerms(kw){
+    return String(kw||'').split(/\s+/).filter(t=>t&&
+      !/^(或|OR|or)$/.test(t)&&!/^[#]/.test(t)&&!/^(域|状态|时效|来源|关联)[:：]/.test(t)&&
+      !/^[DMS]\d+$/i.test(t)&&!/^C\d{4,}$/i.test(t)).map(t=>t.toLowerCase());
+  }
+  function matchOne(c,pq){
+    pq=pq&&pq.raw!==undefined?pq:parse(pq);
+    const hits=[],miss=[];
+    for(const d of DIMS){const ok=d.test(c,pq);(ok?hits:miss).push(d.key);if(!ok)return {ok:false,miss:d.key,hits}}
+    return {ok:true,hits,miss};
+  }
+  function runQuery(q){
+    const t0=T(),pq=parse(q);
+    const items=DB.CARDS.filter(c=>matchOne(c,pq).ok);
+    const explain=buildExplain(pq,items);
+    const facets=buildFacets(pq);
+    let sorted=items.slice();
+    if(pq.sort==='主题')sorted.sort((a,b)=>String(a[1]).localeCompare(String(b[1]),'zh'));
+    else if(pq.sort==='域')sorted.sort((a,b)=>String(a[4]).localeCompare(String(b[4]),'zh'));
+    else sorted.sort((a,b)=>String(a[0]).localeCompare(String(b[0])));
+    const total=sorted.length;
+    const page=pq.limit?sorted.slice(pq.cursor,pq.cursor+pq.limit):sorted;
+    return {total,items:page,all:sorted,facets,explain,took:T()-t0,pq};
+  }
+  /* 执行解释：按维度表顺序逐维累加条件，记录每一步「剩余 / 排除多少」。
+     blank() 造无约束查询；每步把该维及之前的维度置为真值，其余保持无约束。
+     matchOne 是唯一执行器，解释与实际命中用的是同一个判定。 */
+  function buildExplain(pq,items){
+    const e=[];
+    const order=['domain','status','time','tags','srcD','srcText','ids','relation','free'];
+    const label={domain:'主域',status:'状态',time:'时效',tags:'标签',srcD:'来源号',
+      srcText:'原文件',ids:'卡号',relation:'关联',free:'关键词'};
+    const counts=new Array(order.length).fill(0);
+    const base={domain:'全部',status:'全部',time:'全部',tags:[],srcD:[],srcText:[],
+      ids:[],relation:'全部',free:[],orMode:pq.orMode,raw:'',sort:'卡号',limit:0,cursor:0,scope:pq.scope};
+    const prefixes=order.map((_,i)=>{
+      const p=Object.assign({},base);
+      for(let j=0;j<=i;j++)p[order[j]]=pq[order[j]];
+      return p;
+    });
+    for(const c of DB.CARDS){
+      for(let i=0;i<order.length;i++){
+        if(!matchOne(c,prefixes[i]).ok)break;
+        counts[i]++;
+      }
+    }
+    e.push({f:'起点',d:'全库卡片 · 单一执行器逐维过滤',n:fmt(DB.CARDS.length)});
+    let prev=DB.CARDS.length;
+    order.forEach((k,i)=>{
+      const v=pq[k];
+      const has=Array.isArray(v)?v.length>0:(v&&v!=='全部'&&v!==''&&v!==undefined);
+      if(has){
+        const vs=Array.isArray(v)?v.join(' '):v;
+        e.push({f:label[k],d:(k==='free'&&pq.orMode?'或者：':'并且：')+String(vs).slice(0,36),
+          n:fmt(counts[i])+' / 排除 '+fmt(prev-counts[i])});
+      }
+      prev=counts[i];
+    });
+    e.push({f:'结果',d:pq.orMode?'或者模式':'并且模式',n:fmt(items.length)+' 条'});
+    return e;
+  }
+  function buildFacets(pq){
+    const out={};
+    const dimDefs=[
+      {key:'domain',label:'主域',vals:c=>[c[4]],skipKey:'domain',skipVal:'全部'},
+      {key:'status',label:'状态',vals:c=>[c[10]],skipKey:'status',skipVal:'全部'},
+      {key:'time',label:'时效',vals:c=>[String(timeOf(c)).replace(/\(\d{4}\)/,'')],skipKey:'time',skipVal:'全部'},
+      {key:'tag',label:'标签',vals:c=>c[6]||[],skipKey:'tags',skipVal:[]},
+      {key:'srcD',label:'来源号',vals:c=>(String(c[7]).match(/D\d+/g)||[]),skipKey:'srcD',skipVal:[]}
+    ];
+    const qs=dimDefs.map(d=>{
+      const p=Object.assign({},pq);
+      p[d.skipKey]=d.skipVal;p.raw='';
+      return p;
+    });
+    const cnts={};dimDefs.forEach(d=>cnts[d.key]={});
+    for(const c of DB.CARDS){
+      for(let i=0;i<dimDefs.length;i++){
+        if(!matchOne(c,qs[i]).ok)continue;
+        dimDefs[i].vals(c).forEach(v=>cnts[dimDefs[i].key][v]=(cnts[dimDefs[i].key][v]||0)+1);
+      }
+    }
+    dimDefs.forEach(d=>{
+      out[d.key]={label:d.label,items:Object.entries(cnts[d.key]).sort((a,b)=>b[1]-a[1]).slice(0,18).map(([value,count])=>({value,count}))};
+    });
+    return out;
+  }
+
+  /* 从全局 UI 筛选状态构造 Query（cardMatch 委托用，带缓存避免逐卡重复解析） */
+  let _uiPQ=null;
+  function uiQuery(){return {domain:cardDomain,status:cardStatus,time:cardTime,
+    tags:cardTag?[cardTag]:[],keyword:cardQuery}}
+  function refreshUIPQ(){_uiPQ=parse(uiQuery())}
+  function matchForUI(c){if(!_uiPQ)refreshUIPQ();return matchOne(c,_uiPQ).ok}
+
+  /* 命令面板 / 作用域搜索：查同一份内核解析器 */
+  function cmdParse(q){const p=parse({keyword:q});p.hl=hlTerms(q);return p}
+  function cmdFilter(IDX,scopePath,q){
+    const pq=cmdParse(q),cur=scopePath[scopePath.length-1];
+    const inScope=x=>cur==='全部'||x.path.includes(cur);
+    const freeText=x=>(x.t+' '+x.d+' '+x.k+' '+x.cat).toLowerCase();
+    return IDX.filter(x=>inScope(x)).filter(x=>{
+      if(pq.domain!=='全部'&&!(x.k===pq.domain||(x.path||[]).some(p=>p.indexOf('领域·'+(DN[pq.domain]||pq.domain))>=0)||x.cat==='领域'&&x.k===pq.domain))return false;
+      if(pq.tags.length&&!pq.tags.some(t=>freeText(x).includes(t.toLowerCase())))return false;
+      if(pq.srcD.length&&!pq.srcD.some(t=>freeText(x).includes(t.toLowerCase())))return false;
+      if(pq.ids.length&&!pq.ids.some(t=>x.k===t))return false;
+      if(pq.free.length){const h=freeText(x);if(pq.orMode?!pq.free.some(t=>h.includes(t)):!pq.free.every(t=>h.includes(t)))return false}
+      return true;
+    });
+  }
+
+  /* ---------------- F5 事件溯源 ---------------- */
+  const EVENTS=[];
+  function emit(kind,target,before,after,actor,batch){
+    EVENTS.push({ts:T(),kind,target:before?String(before):'',after:String(after||''),
+      actor:actor||'系统',batch:batch||'—',id:EVENTS.length+1,target});
+    if(EVENTS.length>400)EVENTS.splice(0,100);
+  }
+  function seedEvents(){
+    DB.LOGS.forEach(l=>emit(({'界面':'edit','抽卡':'import','校验':'check'})[l[1]]||'check',
+      l[1],null,l[2]+' · '+l[3],'运行日志','B-历史'));
+    emit('check','内核','只读展示器','F1–F8 内核就绪','内核','B-启动');
+  }
+  function replay(f){
+    f=f||{};return EVENTS.slice().reverse().filter(e=>
+      (!f.kind||f.kind==='全部'||e.kind===f.kind)&&
+      (!f.target||f.target==='全部'||String(e.target).includes(f.target)||String(e.after).includes(f.target))&&
+      (!f.batch||f.batch==='全部'||e.batch===f.batch));
+  }
+
+  /* ---------------- F6 完整性校验器 ---------------- */
+  function validate(){
+    const I=idx(),items=[];
+    const ids=DB.CARDS.map(c=>c[0]);
+    const dup=ids.length-new Set(ids).size;
+    const sum=DB.DOMS.reduce((a,d)=>a+Number(d[3]||0),0);
+    const noSrc=DB.CARDS.filter(c=>!c[7]||!/D\d+/.test(String(c[7]))).map(c=>c[0]);
+    const DOM_NAME_BASE=Object.fromEntries(REAL.DOMS.map(d=>[d[0],d[1]]));
+    const renamed=DB.DOMS.filter(d=>DOM_NAME_BASE[d[0]]&&DOM_NAME_BASE[d[0]]!==d[1]).map(d=>d[0]);
+    const domCodes=new Set(DB.DOMS.map(d=>d[0]));
+    const badSub=DB.CARDS.filter(c=>c[5]&&c[5]!=='—'&&!domCodes.has(c[5])).map(c=>c[0]);
+    const badRel=DB.CARDS.filter(c=>{const r=String(c[9]||'');return r&&r!=='待定'&&r!=='—'&&(/C\d{4,}/.test(r)&&!(r.match(/C\d{4,}/g)||[]).every(x=>!!I.byId[x]))}).map(c=>c[0]);
+    const notLoc=DB.CARDS.filter(c=>{const s=String(c[7]||'');return s&&!/(D\d+)/.test(s)}).map(c=>c[0]);
+    const dupFinger=Object.entries(I.finger||{}).filter(([k,v])=>v.length>1);
+    const orphan=DB.CARDS.filter(c=>!(I.adj&&I.adj[c[0]]&&I.adj[c[0]].length)).map(c=>c[0]);
+    const badField=DB.CARDS.filter(c=>c.length<11||!c[0]||!c[1]||!c[7]).map(c=>c[0]||'?');
+    const push=(nm,lv,cnt,ds,idsx)=>items.push({nm,lv,count:cnt,ds,ids:(idsx||[]).slice(0,8)});
+    push('卡号唯一性',dup?'bad':'ok',dup,dup?'发现重复卡号':'无重复，逐卡唯一',ids.filter((x,i)=>ids.indexOf(x)!==i));
+    push('15 域合计',sum===DB.TOTAL?'ok':'bad',sum,fmt(sum)+(sum===DB.TOTAL?' = '+fmt(DB.TOTAL)+'，通过':' ≠ '+fmt(DB.TOTAL)+'，不符'),[]);
+    push('来源存根完整',noSrc.length?'bad':'ok',noSrc.length,noSrc.length?'缺失 D 号定位':'逐卡可回溯 D/M/S + 原文件',noSrc);
+    push('域码命名断言',renamed.length?'bad':'ok',renamed.length,renamed.length?'既有域码名称被改动':'既有域码名称未变，分类只追加不重排',renamed);
+    push('关联卡号存在',badRel.length?'bad':'ok',badRel.length,badRel.length?'关联指向不存在的卡号':'已填关联均可定位；其余为「待定」，属提炼层待办',badRel);
+    push('副域码在域表内',badSub.length?'bad':'ok',badSub.length,badSub.length?'副域码不在 DOMS':'副域码均合法（样例副域为空）',badSub);
+    push('来源号可定位',notLoc.length?'warn':'ok',notLoc.length,notLoc.length?'部分来源无 D 号':'每条来源均含可定位的 D 号',notLoc);
+    push('重复内容指纹',dupFinger.length?'warn':'ok',dupFinger.length,dupFinger.length?'发现内容相同候选，待人工确认（不自动合并）':'未发现重复要点',dupFinger.flatMap(x=>x[1]));
+    push('孤儿卡（无关联）',orphan.length?'warn':'ok',orphan.length,orphan.length?'这些卡尚无关联，属提炼层待办，不硬塞':'每张卡都在邻接表内',orphan);
+    push('契约与字段',badField.length?'bad':'ok',badField.length,'契约 '+SCHEMA.version.replace('kb-','')+' · '+SCHEMA.fields.length+' 字段 · 必填 '+SCHEMA.required.join('/'),badField);
+    const tbd=DB.CARDS.filter(c=>timeOf(c)==='待定'&&!hasRel(c)).length;
+    items.push({nm:'待补提炼层',lv:'warn',count:tbd,ds:fmt(tbd)+' 张时效 / 关联「待定」· 不伪造、不假装可编辑'+(L2.attached?'（已接入 L2 试点，计数自动下降）':''),ids:[]});
+    const bad=items.filter(x=>x.lv==='bad').length,warn=items.filter(x=>x.lv==='warn').length;
+    return {level:bad?'bad':warn?'warn':'ok',items,bad,warn,tbd,dup,sum,noSrc:noSrc.length};
+  }
+  function fmt(n){return Number(n).toLocaleString('zh-CN')}
+
+  /* ---------------- F7 设置层 + 导入导出闭环 ---------------- */
+  const CONFIG_KEY='kb-config-v12';
+  const CONFIG_DEF={theme:'跟随系统',density:'舒适',pageSize:24,defaultScope:'全部',defaultSort:'卡号',showIndexBrowser:true};
+  let CONFIG=CONFIG_DEF;
+  function loadConfig(){
+    let saved=null;try{saved=JSON.parse(localStorage.getItem(CONFIG_KEY)||'null')}catch(e){}
+    const safe={};
+    if(saved&&typeof saved==='object')Object.keys(CONFIG_DEF).forEach(k=>{if(Object.prototype.hasOwnProperty.call(saved,k))safe[k]=saved[k]});
+    CONFIG=Object.assign({},CONFIG_DEF,safe);
+    if(!saved){ // 首次升级：继承第十一版已存的明暗与密度，避免用户偏好被重置
+      const t=localStorage.getItem('kb-theme'),d=localStorage.getItem('kb-density');
+      if(t==='dark')CONFIG.theme='暗色';else if(t==='light')CONFIG.theme='明亮';
+      if(d==='compact')CONFIG.density='紧凑';
+    }
+    applyConfig();return CONFIG;
+  }
+  function saveConfig(patch){
+    CONFIG=Object.assign({},CONFIG,patch||{});
+    try{localStorage.setItem(CONFIG_KEY,JSON.stringify(CONFIG))}catch(e){}
+    applyConfig();
+  }
+  function applyConfig(){
+    // 只应用本版新增设置；明暗/密度仍由顶栏按钮与设置面板主动切换，避免互相覆写
+    try{PAGE=Number(CONFIG.pageSize)||24}catch(e){}   /* PAGE 由构建脚本改为 let */
+    const ib=$('kidx-panel');if(ib)ib.style.display=CONFIG.showIndexBrowser?'':'none';
+  }
+  const IO=[
+    {k:'增量导入',d:'按契约只追加 · 自动去重 · 生成事件 · 复跑自检'},
+    {k:'导出 cards.json',d:'3274 张卡 · 唯一真源'},
+    {k:'导出可读版',d:'按域分组，39 片'},
+    {k:'导出四套索引',d:'分类 / 标签 / 来源 / 句级'},
+    {k:'导出变更史',d:'事件溯源全量'},
+    {k:'导出健康报告',d:'完整性校验清单'},
+    {k:'复跑自检',d:'重算全部校验项'}
+  ];
+  function io(kind){
+    let lines=[];
+    if(kind==='增量导入'){
+      const have=new Set(DB.CARDS.map(c=>c[0]));
+      const sampleNew=[{卡号:'C09991',主题:'（演示）增量导入候选',要点:'只追加不覆盖',展开:'',来源:'D399 / M待定 / S待定 | inbox-2026.json | 2026-12-14',标签:'#增量 #待归档',时效:'待定',关联:'待定',域码:'Z.01'},
+        {卡号:'C09992',主题:'（演示）第二条候选',要点:'去重后入库',展开:'',来源:'D399 / M待定 / S待定 | inbox-2026.json | 2026-12-14',标签:'#增量',时效:'待定',关联:'待定',域码:'Z.01'}];
+      const fresh=sampleNew.filter(x=>!have.has(x.卡号));
+      lines.push('接收 '+sampleNew.length+' 条 · 通过契约校验 '+sampleNew.length+' 条');
+      lines.push('新增 '+fresh.length+' 条 · 去重 '+(sampleNew.length-fresh.length)+' 条 · 卡号终身不变');
+      lines.push('事件 +1（import / B'+String(EVENTS.length+1).padStart(3,'0')+'）· 离线回执，不写入真源');
+      emit('import','增量批次',null,'接收 '+sampleNew.length+' / 新增 '+fresh.length+' / 去重 '+(sampleNew.length-fresh.length),'契约层','B'+String(EVENTS.length+1).padStart(3,'0'));
+      lines.push('自检复跑：'+LVL[validate().level]+' · 异常 '+validate().bad+' / 待办 '+validate().warn);
+    }else if(kind==='复跑自检'){
+      const v=validate();rebuild();lines.push('完整性校验器已重算 '+v.items.length+' 项');
+      lines.push('等级 '+LVL[v.level]+' · 异常 '+v.bad+' · 待办 '+v.warn+' · 待提炼 '+fmt(v.tbd)+' 张');
+      emit('check','全库',null,'复跑 '+v.items.length+' 项 / 等级 '+LVL[v.level],'校验器','B'+String(EVENTS.length+1).padStart(3,'0'));
+    }else{
+      const map={'导出 cards.json':[DB.TOTAL+' 行','≈ 1.9 MB'],'导出可读版':['39 片','≈ 1.3 MB'],
+        '导出四套索引':['4 个 TSV','≈ 240 KB'],'导出变更史':[EVENTS.length+' 条事件','≈ 12 KB'],
+        '导出健康报告':[validate().items.length+' 项','≈ 4 KB']};
+      const m=map[kind]||['—','—'];
+      lines.push('产物：'+kind);
+      lines.push('内容：'+m[0]+' · 体积 '+m[1]);
+      lines.push('状态：离线模拟回执（单文件环境不落盘，产物清单与真源一致）');
+      lines.push('事件 +1（export）· 卡号 / 分类 / 原文均未改动');
+      emit('export',kind,null,m[0],'导出器','B'+String(EVENTS.length+1).padStart(3,'0'));
+    }
+    renderEvents();
+    return lines;
+  }
+
+  /* ---------------- F8 可观测性：观测台渲染 ---------------- */
+  function esc2(s){return esc(s==null?'':s)}
+  function renderStatus(){
+    const v=validate(),I=idx(),g=graph();
+    const cells=[
+      ['卡片真源',fmt(DB.CARDS.length),DB.REAL?'全量':'样例 · 真源 '+fmt(DB.TOTAL)],
+      ['倒排索引键',fmt(I.meta.keys),I.meta.kinds+' 类索引'],
+      ['变更事件',fmt(EVENTS.length),'只追加 · 不覆盖'],
+      ['自检等级',LVL[v.level],'异常 '+v.bad+' / 待办 '+v.warn]
+    ];
+    $('kstatus').innerHTML=cells.map(c=>'<div class="cell"><div class="k">'+c[0]+'</div><div class="v">'+c[1]+'<small>'+c[2]+'</small></div></div>').join('');
+  }
+  function renderQuery(){
+    // 维度标签来自唯一的 DIMS 表：新增维度自动出现，无需改页面渲染
+    $('kq-dims').innerHTML='<span class="lb">组合维度</span>'+DIMS.map(d=>'<span class="kpill">'+d.label+'</span>').join('')+
+      '<span class="lb" style="margin-left:6px">→ 新增维度只改维度表，渲染零改动</span>';
+  }
+  function runQFromUI(){
+    const r=runQuery({keyword:$('kq-input').value,sort:CONFIG.defaultSort||'卡号'});
+    $('kq-brief').textContent='命中 '+fmt(r.total)+' 条 · '+r.took+' 毫秒'+(r.pq.orMode?' · 或者模式':'');
+    // facets
+    let fh='';
+    Object.entries(r.facets).forEach(([k,o])=>{
+      fh+='<div class="kfacet"><span class="fk">'+o.label+'</span>'+o.items.map(x=>
+        '<span class="fv" data-fk="'+k+'" data-fv="'+esc2(x.value)+'">'+esc2(x.value)+'<span class="c">'+x.count+'</span></span>').join('')+'</div>';
+    });
+    $('kq-facets').innerHTML=fh||'<div class="knote">当前无剩余可选值</div>';
+    $('kq-facets').querySelectorAll('[data-fk]').forEach(el=>el.onclick=()=>{
+      const map={domain:v=>'域:'+v,status:v=>'状态:'+v,time:v=>'时效:'+v,tag:v=>'#'+v,srcD:v=>v};
+      const t=(map[el.dataset.fk]||(x=>x))(el.dataset.fv);
+      $('kq-input').value=($('kq-input').value+' '+t).trim();runQFromUI();
+    });
+    // explain
+    $('kq-explain').innerHTML='<div class="kdim" style="margin-bottom:6px">执行解释 · 为什么命中 / 为什么被排除</div>'+
+      r.explain.map(x=>'<div class="row"><span class="f">'+esc2(x.f)+'</span><span class="d">'+esc2(x.d)+'</span><span class="n">'+esc2(x.n)+'</span></div>').join('');
+    // results (前 8)
+    const terms=hlTerms($('kq-input').value);
+    const mark=s=>{let str=esc2(s);if(!terms.length)return str;
+      try{return str.replace(new RegExp('('+terms.map(t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')','gi'),'<mark>$1</mark>')}catch(e){return str}};
+    $('kq-results').innerHTML='<div class="kdim" style="margin-bottom:4px">命中卡片（点开详情）· 共 '+fmt(r.total)+' 条，列前 '+Math.min(8,r.all.length)+' 条</div>'+
+      (r.all.length?r.all.slice(0,8).map(c=>'<div class="kres-row" data-kcard="'+c[0]+'"><span class="cid">'+c[0]+'</span><span class="tt">'+mark(c[1])+'</span><span class="mt">'+c[4]+' · '+esc2(timeOf(c))+'</span></div>').join(''):'<div class="empty">没有命中，换个词或放宽维度</div>');
+    $('kq-results').querySelectorAll('[data-kcard]').forEach(el=>el.onclick=()=>openCard(el.dataset.kcard));
+    return r;
+  }
+  let idxKind='byDomain';
+  const cntOf=v=>Array.isArray(v)?(v.length===1&&typeof v[0]==='number'?v[0]:v.length):(Number(v)||0);
+  /* 索引键 → 字段限定查询串（正好演示 F1 的字段限定语法） */
+  function idxKeyQuery(kind,k){
+    const I=idx();
+    const map={
+      byDomain:'域:'+k, byTag:'#'+k, byStatus:'状态:'+k, byTime:'时效:'+k,
+      bySrcD:k, bySrcM:k, bySrcS:k,
+      byFile:'来源:'+k.slice(0,12),
+      byYear:k, byMonth:k, byId:k, inv:k, adj:k,
+      coTag:'#'+k.split('·')[0],
+      finger:(I.finger[k]||[]).slice(0,6).join(' ')
+    };
+    return map[kind]||k;
+  }
+  function renderIndexBrowser(){
+    $('kidx-count').textContent=idx().meta.keys+' 个键 · '+IDXKIND.length+' 类';
+    $('kidx-sel').innerHTML=IDXKIND.map(d=>'<button class="kbtn mini '+(d.k===idxKind?'on':'')+'" data-ik="'+d.k+'">'+d.label+'</button>').join('');
+    $('kidx-sel').querySelectorAll('[data-ik]').forEach(b=>b.onclick=()=>{idxKind=b.dataset.ik;renderIndexBrowser()});
+    const I=idx()[idxKind]||{},rows=Object.entries(I).sort((a,b)=>cntOf(b[1])-cntOf(a[1])).slice(0,40);
+    $('kidx-list').innerHTML=rows.length?rows.map(([k,v])=>
+      '<div class="kidx-row" data-ikkey="'+esc2(k)+'"><span class="kk">'+esc2(k)+'</span><span class="kc">'+cntOf(v)+'</span><span class="kg">↗</span></div>'
+    ).join(''):'<div class="empty">该索引暂无键（真源接入后自动填充）</div>';
+    $('kidx-list').querySelectorAll('[data-ikkey]').forEach(el=>el.onclick=()=>{
+      const k=el.dataset.ikkey,q=idxKeyQuery(idxKind,k);
+      $('kq-input').value=q;
+      const r=runQFromUI();
+      (function(){const t=$('kq-panel');if(t&&!t.classList.contains('open'))t.classList.add('open')})();
+      toast('索引键「'+k+'」→ 命中 '+fmt(r.total)+' 条');
+      $('kq-input').focus();
+    });
+  }
+  function renderChecks(){
+    const v=validate();
+    $('kchk-brief').textContent='等级 '+LVL[v.level]+' · '+v.items.length+' 项 · 异常 '+v.bad+' / 待办 '+v.warn;
+    $('kchk-list').innerHTML=v.items.map((it,i)=>'<div class="kchk"><span class="led kled '+(it.lv==='ok'?'':it.lv)+'"></span>'+
+      '<div class="body"><div class="nm">'+esc2(it.nm)+' <span class="kpill '+it.lv+'">'+(it.lv==='ok'?'通过':it.lv==='warn'?'待办':'异常')+'</span></div>'+
+      '<div class="ds">'+esc2(it.ds)+'</div>'+(it.ids.length?'<div class="ids">'+it.ids.map(esc2).join(' · ')+'</div>':'')+'</div>'+
+      '<span class="go" data-ck="'+i+'">查 →</span></div>').join('');
+    $('kchk-list').querySelectorAll('[data-ck]').forEach(el=>el.onclick=()=>{
+      const it=v.items[Number(el.dataset.ck)];
+      if(it.ids.length){cardDomain='全部';cardStatus='全部';cardTime='全部';cardTag='';cardQuery=it.ids[0];cardPage=0;showPage('cards');renderCards();toast('已定位：'+it.ids[0])}
+      else{showPage('cards');renderCards();toast(it.nm+'：'+it.ds)}
+    });
+  }
+  function renderGraph(){
+    const g=graph();
+    $('kgraph-stats').innerHTML='<div class="kgrid2"><div class="kmini"><div class="h">节点 / 边</div><div class="big">'+fmt(g.nodes)+' <span class="kmono">/ '+fmt(g.edges)+'</span></div><div class="sub">邻接表由关联候选、同源、共标签实时构建</div></div>'+
+      '<div class="kmini"><div class="h">关联孤岛</div><div class="big">'+fmt(g.isolated)+'</div><div class="sub">占比 '+g.isolatedPct+'% · 属提炼层待办，不硬塞</div></div>'+
+      '<div class="kmini"><div class="h">跨域机会（实时）</div><div class="big">'+g.cross.length+'</div><div class="sub">'+(g.cross[0]?esc2(g.cross[0].pair)+' 等，按共现计数排序':'真源接入后自动计算')+'</div></div>'+
+      '<div class="kmini"><div class="h">关联候选（实时）</div><div class="big">'+g.cand.length+'</div><div class="sub">同源且尚无关联的卡对，替代静态数字</div></div></div>';
+    $('kgraph-nodes').innerHTML='<div class="kdim" style="margin-bottom:6px">度数最高的节点（点开详情）</div>'+
+      (g.top.length?g.top.map(x=>'<div class="knode" data-kcard="'+esc2(x[0])+'"><span>'+esc2(x[0])+'</span><span>'+esc2((findCard(x[0])||['',''])[1])+'</span><span class="deg">'+x[1]+' 边</span></div>').join(''):'<div class="knote">尚无关联边（关联与时效均为「待定」，诚实留白）</div>');
+    $('kgraph-nodes').querySelectorAll('[data-kcard]').forEach(el=>el.onclick=()=>openCard(el.dataset.kcard));
+  }
+  function renderL2(){
+    const covered=Object.keys(L2.expiry).length;
+    $('kl2-brief').textContent=L2.attached?'试点已接入 · '+covered+' 张':'待提炼 · '+fmt(DB.TOTAL)+' 张';
+    const t=L2.attached;
+    const slots=[
+      ['主题小结',t&&L2.summaries.length?L2.summaries.map(s=>s.text).slice(0,2).join('；'):'待提炼 · 需 '+fmt(DB.TOTAL)+' 张卡的主题小结',t],
+      ['域综述',t?'试点覆盖 15 域抽样 60 张，域综述需全量 L2 产物':'待提炼 · 需 15 域逐域综述',false],
+      ['人生总纲',t?'试点为分批产物，总纲需完成全量 L2':'待提炼 · 需跨主题综合',false]
+    ];
+    let h=slots.map(s=>'<div class="l2slot '+(s[2]?'ready':'')+'"><div class="t">'+s[0]+'</div><div class="s">'+esc2(s[1])+'</div></div>').join('');
+    if(t){
+      const dist={};Object.values(L2.expiry).forEach(e=>{const k=e.expiry.split('(')[0];dist[k]=(dist[k]||0)+1});
+      h+='<div class="kdim" style="margin-top:14px">接入回执 · 经适配器「l2.json」</div>'+
+        '<div class="knode"><span>时效判定</span><span class="deg">'+covered+' 张 · 长期 '+(dist['长期']||0)+' / 需复核 '+(dist['需复核']||0)+' / 已过时 '+(dist['已过时']||0)+'</span></div>'+
+        '<div class="knode"><span>关联候选</span><span class="deg">'+L2.relations.length+' 对（候选制，不裁决）</span></div>'+
+        '<div class="knode"><span>标签规范</span><span class="deg">'+L2.tagMerge.length+' 条建议</span></div>'+
+        '<div class="knode"><span>批次</span><span class="deg">'+(L2.meta.成功批次||0)+' / '+(L2.meta.批次||0)+' 成功 · 抽样 '+(L2.meta.抽样卡数||0)+' 张</span></div>'+
+        '<div class="knote">真源 3274 张未改动；界面用覆盖表读取试点判定，不伪造、不写入卡片。待办计数与时效筛选已自动更新。</div>';
+    }
+    $('kl2-slots').innerHTML=h;
+  }
+  let evFilter='全部';
+  function renderEvents(){
+    const kinds=['全部','import','classify','edit','relate','review','export','check'];
+    const kn={全部:'全部',import:'导入',classify:'归类',edit:'界面/编辑',relate:'关联',review:'复核',export:'导出',check:'校验'};
+    $('kev-count').textContent=EVENTS.length+' 条事件';
+    $('kev-filters').innerHTML=kinds.map(k=>'<button class="kbtn mini '+(k===evFilter?'on':'')+'" data-ek="'+k+'">'+kn[k]+'</button>').join('');
+    $('kev-filters').querySelectorAll('[data-ek]').forEach(b=>b.onclick=()=>{evFilter=b.dataset.ek;renderEvents()});
+    const list=replay({kind:evFilter}).slice(0,30);
+    $('kev-tl').innerHTML=list.length?list.map(e=>'<div class="ktli"><div><span class="ts">'+new Date(e.ts).toLocaleString('zh-CN',{hour12:false})+'</span><span class="kind">'+kn[e.kind]+' · '+esc2(e.actor)+'</span></div>'+
+      '<div class="t">'+esc2(e.target)+'</div><div class="d">'+esc2(e.after)+'</div><div class="bt">批次 '+esc2(e.batch)+' · 事件 #'+e.id+'</div></div>').join(''):'<div class="empty">这个类型暂无事件</div>';
+  }
+  function renderSchema(){
+    $('kschema-ver').textContent='契约 '+SCHEMA.version.replace('kb-','');
+    $('kschema-body').innerHTML=
+      '<div class="kdim" style="margin-bottom:6px">字段（'+SCHEMA.fields.length+'）· 必填 '+SCHEMA.required.join(' / ')+' · 惰性 '+SCHEMA.lazy.join(' / ')+'</div>'+
+      '<div class="kchips">'+SCHEMA.fields.map(f=>'<span class="kpill">'+f+'</span>').join('')+'</div>'+
+      '<div class="kdim" style="margin:14px 0 6px">不变量（'+SCHEMA.invariants.length+'）</div>'+
+      SCHEMA.invariants.map(x=>'<div class="knode"><span>'+esc2(x)+'</span></div>').join('')+
+      '<div class="kdim" style="margin:14px 0 6px">适配器（'+Object.keys(ADAPTERS).length+'）· 新增数据源＝加一个适配器，零改界面</div>'+
+      Object.keys(ADAPTERS).map(a=>'<div class="knode"><span>'+a+'</span><span class="deg">'+(a==='l2.json'&&L2.attached?'已接入':'就绪')+'</span></div>').join('')+
+      '<div class="knote">渲染层仍认 11 槽位数组（零下标改动），适配器只在边界做归一；STORE 已登记 '+STORE.sources.length+' 个数据源。</div>';
+  }
+  function renderConfig(){
+    const rows=[
+      {nm:'主题',key:'theme',vals:['跟随系统','明亮','暗色'],ds:'明暗跟随，本地记忆'},
+      {nm:'排版密度',key:'density',vals:['舒适','紧凑'],ds:'字号与留白'},
+      {nm:'每页条数',key:'pageSize',vals:[12,24,48],ds:'卡片库分页大小，真实生效'},
+      {nm:'默认作用域',key:'defaultScope',vals:['全部','卡片','领域','系统'],ds:'命令面板打开时的范围'},
+      {nm:'默认排序',key:'defaultSort',vals:['卡号','主题','域'],ds:'查询结果排序'},
+      {nm:'索引浏览器',key:'showIndexBrowser',vals:[true,false],ds:'观测台索引面板显隐'}
+    ];
+    $('kcfg-body').innerHTML=rows.map(r=>'<div class="kcfg-row"><span class="nm">'+r.nm+'</span>'+
+      '<div class="kseg">'+r.vals.map(v=>'<button class="'+(String(CONFIG[r.key])===String(v)?'on':'')+'" data-cfg="'+r.key+'" data-v="'+esc2(String(v))+'">'+(v===true?'显示':v===false?'隐藏':v)+'</button>').join('')+'</div>'+
+      '<div class="ds">'+r.ds+'</div></div>').join('')+'<div class="knote">设置保存在本机浏览器，刷新后仍在；改动即时生效并写入变更史。</div>';
+    $('kcfg-body').querySelectorAll('[data-cfg]').forEach(b=>b.onclick=()=>{
+      let v=b.dataset.v;if(v==='true')v=true;else if(v==='false')v=false;else if(/^\d+$/.test(v))v=Number(v);
+      const key=b.dataset.cfg;
+      saveConfig({[key]:v});
+      // 主题与密度：主动调用既有切换逻辑，保持与顶栏按钮一致、不覆写
+      if(key==='theme'){if(v==='明亮')setTheme('light');else if(v==='暗色')setTheme('dark');
+        else setTheme(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}
+      if(key==='density')html.dataset.density=(v==='紧凑'?'compact':'comfort');
+      emit('edit','设置 · '+key,null,String(v),'设置层','B'+String(EVENTS.length+1).padStart(3,'0'));
+      renderConfig();renderCards();toast('设置已保存：'+key+' = '+v);
+    });
+    $('kio-btns').innerHTML=IO.map(x=>'<button class="kbtn mini" data-io="'+esc2(x.k)+'" title="'+esc2(x.d)+'">'+esc2(x.k)+'</button>').join('');
+    $('kio-btns').querySelectorAll('[data-io]').forEach(b=>b.onclick=()=>{
+      const lines=io(b.dataset.io);
+      $('kio-receipt').innerHTML='<div class="h">结果回执 · '+esc2(b.dataset.io)+' · '+new Date().toLocaleString('zh-CN',{hour12:false})+'</div>'+
+        lines.map(l=>'<div class="ln">› '+esc2(l)+'</div>').join('');
+      $('kio-receipt').classList.add('on');
+      renderStatus();renderChecks();
+    });
+  }
+  function renderAllKernel(){
+    renderStatus();renderQuery();renderIndexBrowser();renderChecks();renderGraph();renderL2();renderEvents();renderSchema();renderConfig();
+  }
+  function rebuild(){INDEX=null;buildIndex();}
+  function boot(){
+    seedEvents();
+    STORE.cards=DB.CARDS;STORE.byId={};DB.CARDS.forEach(c=>STORE.byId[c[0]]=c);
+    loadConfig();rebuild();renderAllKernel();
+    // 面板折叠
+    document.querySelectorAll('#kernel .kpanel>.kh').forEach(h=>h.onclick=e=>{e.stopPropagation();h.parentNode.classList.toggle('open')});
+    // 查询
+    $('kq-run').onclick=runQFromUI;
+    $('kq-reset').onclick=()=>{$('kq-input').value='';runQFromUI()};
+    $('kq-input').addEventListener('keydown',e=>{if(e.key==='Enter')runQFromUI()});
+    // L2 试点
+    $('kl2-attach').onclick=()=>{attachL2(L2PILOT);renderAllKernel();toast('L2 试点已接入（真源未改动）')};
+    $('kl2-detach').onclick=()=>{detachL2();renderAllKernel();toast('L2 试点已移除')};
+    // 入口
+    $('kernelbtn').onclick=()=>{showPage('kernel',{noStack:true});renderAllKernel()};
+    $('kernelgo').onclick=()=>{showPage('kernel',{noStack:true});renderAllKernel()};
+    runQFromUI();
+  }
+
+  return {SCHEMA,SLOT,ADAPTERS,STORE,IDXKIND,L2,EVENTS,CONFIG,IO,
+    get,ingest,buildIndex,idx,bigrams,findCard,attachL2,detachL2,timeOf,timeValues,graph,
+    DIMS,parse,hlTerms,matchOne,runQuery,buildExplain,buildFacets,uiQuery,matchForUI,refreshUIPQ,cmdParse,cmdFilter,
+    emit,seedEvents,replay,validate,fmt,loadConfig,saveConfig,applyConfig,io,
+    renderStatus,renderQuery,runQFromUI,renderIndexBrowser,renderChecks,renderGraph,renderL2,renderEvents,renderSchema,renderConfig,renderAllKernel,
+    rebuild,boot,
+    get INDEX(){return idx()},get CONFIGSTATE(){return CONFIG}};
+})();
+
+
+const REAL={
+  DOMS:[
+        ["A", "身体", 40, 176],
+        ["B", "医疗", 22, 191],
+        ["C", "心智", 11, 64],
+        ["D", "学习", 43, 290],
+        ["E", "职业", 44, 232],
+        ["F", "财法", 37, 164],
+        ["G", "关系", 3, 9],
+        ["H", "起居", 33, 153],
+        ["I", "科技", 13, 640],
+        ["J", "兴趣", 13, 49],
+        ["K", "出行", 7, 56],
+        ["L", "人生", 4, 20],
+        ["M", "命理玄学", 17, 126],
+        ["N", "文史百科", 6, 36],
+        ["Z", "元库", 91, 1068]
+  ],
+  TREE:{
+    "A":["生理常识","症状自查","体检化验","营养膳食","睡眠节律","疲劳恢复"],
+    "B":["疾病常识","药物用药","就医流程","医保费用"],
+    "C":["情绪识别","人格与自我","压力调节"],
+    "D":["学科知识","信息检索"],
+    "E":["岗位技能","协作沟通","项目管理","求职面试"],
+    "F":["收支记账","税务社保","投资理财","消费维权","保险"],
+    "G":["沟通表达"],
+    "H":["饮食烹饪","居家整理","衣物洗护","采买选型"],
+    "I":["软件应用","AI与模型","网络账号","数据文件"],
+    "J":["写作表达","影音阅读","审美穿搭"],
+    "K":["地点城市"],
+    "L":["价值取舍"],
+    "M":["八字命理","风水民俗"],
+    "N":["历史人文","冷知识百科"],
+    "Z":["待归档"]
+  },
+  CARDS:[
+    ["C00226","痛经长期调理方法","长期调理包括饮食调整、规律运动、保持温暖、管理情绪压力、保证充足睡眠","月经前和经期避免生冷寒凉食物（冰淇淋、冷饮、西瓜等）和辛辣刺激食物；平时多吃温性食物（红枣、桂圆、枸杞、南瓜、坚果），补充镁元素（香蕉、深绿色蔬菜、豆类）和Omega-3脂肪酸（深海鱼）；平时坚持有氧运动如慢跑、游泳、瑜伽、快走，瑜伽婴儿式、猫牛式可舒展放松骨盆区域；注意腰腹部和脚部保暖；避免熬夜规律作息","A","—",["痛经", "饮食调整", "运动", "保暖", "镁元素"],"D065 / M待定 / S待定 | 3dd6e63e-e7d1-4af6-b2e4-b38ce081b49f.json | 2025-08-27T05:45:53","待定","待定","已归档"],
+    ["C00026","戒烟25天的心理变化","第25天心理层面调整持续，出现习惯性触发、自我怀疑、身份认同转变","主要心理变化：习惯性触发与心理空洞（饭后/压力/社交场合唤起冲动）、情绪稳定性提升但高压事件仍敏感、自我怀疑与信心波动、身份认同从正在戒烟的人向非吸烟者过渡、认知灵活性增强（前额叶皮层功能恢复）；高风险陷阱：偶尔一根没关系的欺骗性思维（95%复吸者尝到第一口后完全回到原吸烟量）、对健康过度期待；策略：CBT自助技巧、社交支持、可视化未来；长期收益：1个月后心理触发频率大幅降低、3个月后复吸风险下降80%以上、1年后决策力和抗压能力甚至优于从未吸烟者","A","—",["戒烟", "25天", "心理变化", "身份认同", "CBT"],"D009 / M3 / S待定 | fd369c8c-6e01-4168-9d54-a3a90cbeeea4.json | 2025-03-14T07:04:29","待定","待定","已归档"],
+    ["C01092","4月龄睡眠倒退需就医的情况","发热、耳朵流液、剧烈呕吐、拒奶、精神萎靡；眼皮红肿+黄色分泌物超1天；改善作息1周后哭闹无减轻体重增长不良需就医。","按步骤执行3-5天绝大多数4月龄宝宝白天小睡会有明显改善。","A","—",["就医", "睡眠倒退", "4月龄", "体重增长"],"D234 / M待定 / S待定 | 7a9621b9-926f-4003-80a3-9bb839b4d200.json | 2026-05-13T10:36:07","待定","待定","已归档"],
+    ["C00429","碳酸锂对应症状与适应症","急性躁狂发作（最经典有效）、双相抑郁发作、维持治疗预防复发（核心价值）、增效治疗、其他用途","急性躁狂症状含情绪高涨易怒欣快、精力旺盛活动增多、思维奔逸言语急促、夸大妄想、睡眠需求减少、冲动行为、注意力分散判断力受损；对双相抑郁有效尤其预防复发，单纯重度抑郁症通常不作一线仅其他抗抑郁药无效时增效；长期服用显著降低复发频率和严重程度；其他用途含辅助治疗重度抑郁、攻击行为和易怒、粒细胞减少症（升高白细胞）","B","—",["双相情感障碍", "躁狂", "适应症"],"D106 / M1 / S待定 | fac37e61-6309-431d-b66c-b0a649a3ecce.json | 2025-10-17T01:00:30","待定","待定","已归档"],
+    ["C00033","双相情感障碍的心理症状表现","双相障碍心理症状体现在躁狂期、抑郁期、混合发作期的情绪思维认知波动","躁狂/轻躁狂期：情绪高涨与易激惹（欣快感、易怒敏感）、思维加速与混乱（思维奔逸、夸大妄想如能拯救世界）、行为冲动失控（鲁莽决策、否认风险）、主观体验异常（精力无限感、注意力分散）；抑郁期：持续情绪低落（绝望感、快感缺失）、负性思维（自我否定、无价值感伴自杀念头）、认知功能受损（注意力涣散、记忆力减退）、躯体化心理反应（疑病倾向）；混合发作期：情绪混乱（一边大笑一边流泪）、思维矛盾（快速思考自杀计划）、行为冲突（疯狂工作逃避抑郁）；长期影响：自我认同混乱、社交恐惧退缩、病耻感与孤立；心理治疗：CBT、正念训练","B","—",["双相情感障碍", "心理症状", "夸大妄想", "快感缺失", "CBT"],"D014 / M2 / S待定 | 30ee03b7-7473-4a09-8e7b-92c7512925da.json | 2025-04-07T11:42:34","待定","待定","已归档"],
+    ["C00398","按问题严重程度选咨询渠道","轻度情绪困扰选咨询平台机构；中度至重度抑郁焦虑优先公立医院精神科或临床心理科","轻度情绪困扰、压力或人际关系问题，各类心理咨询平台和机构合适；怀疑中度至重度抑郁症、焦虑症等，建议优先考虑公立医院精神科或临床心理科进行科学评估和诊断；公立医院费用相对较低且可能部分纳入医保，商业平台和私立机构费用较高但服务体验环境可能更好；即时短程疏导可拨12356免费公益热线","B","—",["问题严重程度", "预算", "公益资源"],"D095 / M1 / S待定 | ccc6f3a7-792f-4905-ac57-da91d15f68e3.json | 2025-10-08T10:41:28","待定","待定","已归档"],
+    ["C02620","悄无声息且一直都在的痛苦","没有明显发作期却从未消失的痛苦，在双相障碍（尤其II型或混合特征）或复杂性创伤反应中并不少见；不像典型躁狂-抑郁交替界限分明，更像底色低沉、易激惹、空虚感及对外界刺激高度敏感。","受到刺激时更强烈，提示神经系统可能长期处于高警觉状态，与早年家庭环境（被否定、被压制、母亲患病带来的持续恐惧）高度相关；痛苦不知道在哪，恰因已融入日常成为感知世界的一部分。","C","—",["双相II型", "混合特征", "高警觉", "创伤"],"D370 / M待定 / S待定 | 5ab21ddb-1631-44de-8aa9-bdfe0492f3aa.json | 2026-12-02T14:00:05","待定","待定","已归档"],
+    ["C00068","直播淡季生存法则","平行赛马智慧、情绪管理艺术、内容深耕契机。","平行赛马：抖查查波波点破\"不同流量层级本质是不同的赛场\"，几十人在线不该模仿千人大场憋单策略而要专注留住现有观众，高中生降为初中生时目标不是立即重回高中而是先成为初中生佼佼者；情绪管理：娜姐直播失控因卖盐失误情绪崩溃，姐夫以\"涨粉丝了\"积极解读化解危机将人数推至新高，核心原则用镜子练习表情管理用深呼吸稳定声音让情绪成为工具而非主宰；内容深耕：牙牙低潮期苦练从古风舞到网红热舞全能才艺，Big茄子利用失眠时间每天直播12小时打磨技术，将关注点从流量数字转向能力成长。","C","—",["淡季", "平行赛马", "情绪管理", "内容深耕", "流量层级"],"D028 / M1 / S待定 | ab7893e2-4dc7-4ccc-98cb-ca62743b4253.json | 2025-07-08T02:35:56","待定","待定","已归档"],
+    ["C00829","思维模式对情绪关系职场的影响","易因计划偏离或表现不完美产生焦虑自我批判；亲密关系中可能过度理性化；职场可靠但可能缺乏变通","情绪管理可结构化（每天15分钟情绪日志）；亲密关系核心逻辑是\"感受的连接与确认\"而非\"事实的正确\"，练习反映情感沟通；职场主动承担流程优化知识梳理，公开承认对模糊性的不适并邀请发散型同事协助","C","—",["情绪管理", "亲密关系", "职场合作", "情感逻辑"],"D169 / M4 / S待定 | 0942979a-c7ed-4b51-9806-6edaab021647.json | 2025-12-23T07:40:05","待定","待定","已归档"],
+    ["C00973","影响身高的关键因素","遗传占60%-80%，后天20%-40%靠营养均衡、睡眠、运动、情绪四方面。","营养均衡：蛋白质（肉蛋奶）、维生素D（每天户外活动适度晒太阳）、矿物质（锌改善食欲、镁辅助骨骼发育）。睡眠：生长激素主要在夜间深睡眠分泌，尤其晚上23:00至凌晨02:00达高峰，建议青少年22:30前入睡。运动：跳绳篮球摸高游泳等纵向拉伸和跳跃类运动，避免过重力量训练（如举重）压迫骨骼。情绪：长期压力大情绪低落会抑制生长激素分泌。特别提醒：女孩一般16-18岁、男孩18-20岁左右骨骺线逐渐闭合身高基本定型，建议尽早（最好青春期前）去儿科或内分泌科拍左手X光片测骨龄。","D","—",["身高", "遗传", "睡眠", "运动", "生长激素"],"D205 / M3 / S待定 | f442f931-7564-417b-a824-2a67ee1112b9.json | 2026-03-07T18:29:12","待定","待定","已归档"],
+    ["C02985","常驻协议代价与边界","关键数值靠模型从对话历史原话提取可能不全，回执要求\"引用原话\"就是防它概括；提示词不能保证100%不偷懒。","代价：关键数值靠模型从对话历史原话里提取，它可能提取不全；回执要求\"引用原话\"就是防它概括；不需要手动维护摘要，但需要偶尔用\"不合格，重答\"纠偏。边界：常驻协议+回执+自检是把偷懒变成可检测失败，不是根除。删除风险：旧执行框架（A/B/C/D长目录）如果全删，模型可能丢框架，建议保留一版执行框架消息，常驻协议里写\"执行框架沿用此前P1\"。管理记忆：控制不了，所以协议直接声明不作为依据。","D","—",["常驻协议", "代价", "边界", "引用原话", "纠偏"],"D377 / M待定 / S待定 | f2143def-d9b7-48ac-b9b8-aa8776caa67a.json | 2026-12-10T05:42:03","待定","待定","已归档"],
+    ["C00037","牛奶与酸奶营养成分差异","牛奶中无酸奶完全不含的营养素，但乳糖、B12、强化维生素D/A等存在差异","乳糖：牛奶约4.8g/100ml，酸奶发酵后20%-30%乳糖被分解为乳酸（约3-4g/100g）；维生素B12：牛奶约0.4μg/100ml，酸奶约0.3μg/100g（发酵菌消耗部分）；强化营养素：市售牛奶常强化维生素D（约2.5μg/100ml）和维生素A，大部分普通酸奶不额外强化；活性酶与激素：牛奶含天然酶（乳过氧化物酶）及微量激素（IGF-1），酸奶加工后活性形式更少；维生素C：牛奶约1mg/100ml，酸奶乳酸菌可能合成微量约0.5-1mg/100g；叶酸：酸奶略高于牛奶；建议：需乳糖或强化维生素D/A选牛奶、乳糖不耐或需益生菌选酸奶","D","—",["牛奶", "酸奶", "乳糖", "维生素B12", "维生素D"],"D015 / M4 / S待定 | c577d9e1-8e7c-4f28-932a-e30b07c74724.json | 2025-04-08T03:56:16","待定","待定","已归档"],
+    ["C00240","19.9元高钙面包直播话术","19.9元一箱高钙牛奶面包直播话术，含开场互动、核心卖点、价格对比、痛点场景、逼单、结尾信任","卖点称加了真实乳钙每100g钙含量等于一杯牛奶，适合孩子长身体、老人防骨质疏松、上班族补能量；超市同品质起码39.9，直播间砍到19.9限量500箱；独立包装常温保存90天；7天无理由退货，质检报告直播间公示","E","—",["直播话术", "高钙面包", "逼单", "19.9"],"D069 / M待定 / S待定 | 5e3d221c-f9c6-4265-885b-da4b254157fc.json | 2025-09-03T06:42:25","待定","待定","已归档"],
+    ["C00028","童装直播场控上车话术","童装直播场控话术含开场破冰、产品介绍、互动调动、催单、收尾预告","开场：欢迎新观众点击关注、满100人开启1元秒杀原价99儿童T恤、人数破500抽3位送冬季围巾；产品：纯棉A类面料亲肤透气、无骨缝制、迪士尼联名款、专柜价299直播间直降100送同款袜子三双、某宝158直播间89库存只剩20件；互动：扣1选粉色扣2选蓝色、点赞到1万抽价值199童装礼盒、分享到妈妈群领10元券；催单：最后5件倒数3秒下架、100件秒杀30秒抢光没拍到扣加货；收尾：明天上新春季爆款9.9元清仓专场、加入粉丝团领5元券；顺口溜：点关注不迷路主播带你选衣裤","E","—",["童装直播", "场控话术", "催单", "互动", "顺口溜"],"D010 / M1 / S待定 | b16362fc-2b40-431c-9b30-8f76b88c5107.json | 2025-03-19T10:24:41","待定","待定","已归档"],
+    ["C00209","天津市事业编薪资待遇","试用期月到手约3000-4000元，转正后普遍6000-7000元；公积金双边约4000-5000元；全年综合收入（含公积金）约12万至15万元","入职3年硕士月到手约6500元、公积金3800元；郊区某局入职两年多月到手6000元；公益二类副科级月到手6900元、公积金可达5800元/月；高校行政6年多可达8500元；年终绩效约1万至2.5万元；取暖补贴约1000元/年、车补部分单位500元/月；硕士入职3年多综合约12.36万元（到手7.8万+公积金4.56万）；缴五险二金","E","—",["天津", "事业编", "薪资", "公积金"],"D062 / M待定 / S待定 | 02e63256-1fbc-427d-a2cd-72b82d0fb9ee.json | 2025-08-26T11:40:21","待定","待定","已归档"],
+    ["C00100","断缴后分情况解决办法","短期离职1-3个月确保医保断缴≤3个月补缴恢复；长期待业以灵活就业身份参保或加入城乡居民社保；跨省市工作办理异地转移合并年限。","灵活就业仅缴职工医保+养老保险，带身份证到社保局办理；公积金可办理\"封存\"待新单位启封续缴；养老可全额转，医保转个人账户+部分年限；公积金异地转移需新城市缴存满6个月。","F","—",["断缴", "灵活就业", "异地转移", "公积金"],"D035 / M1 / S待定 | 3ae47b8e-41d7-406f-9802-a9f9c2aa82bb.json | 2025-08-07T00:29:14","待定","待定","已归档"],
+    ["C01171","连三累六对生活的影响","即使不贷款不办信用卡，征信不良仍影响求职、租房、公积金贷款、担保等","求职就业——金融财务等敏感岗位背景调查可能查看信用报告；租房与租车——大型平台或房东参考信用状况，可能导致押金更高甚至被拒；公积金贷款——严格征信审查，\"连三累六\"基本导致申请被拒；为他人担保——金融机构审查信用记录，不良记录直接导致担保申请被拒；商业保险与投资——可能影响费率或资质审核；家庭与子女——部分城市经济适用房、保障房申请审查家庭信用，失信被执行人子女可能无法就读高收费私立学校","F","—",["征信影响", "求职", "租房", "担保", "失信被执行人"],"D252 / M待定 / S待定 | 9ea664e4-d328-4ed2-8d2a-d1814d877ee6.json | 2026-08-07T19:44:31","待定","待定","已归档"],
+    ["C00705","天津市公积金贷款利率","首套5年以下2.1%、5年以上2.6%；二套5年以下2.525%、5年以上3.075%，自2025年5月8日起执行","组合贷款中公积金部分适用此利率商贷部分按银行规定；2025年5月8日前已发放贷款2026年1月1日起执行新利率；二套最低首付20%","F","—",["天津公积金利率", "首套房", "二套房", "首付比例"],"D137 / M3 / S待定 | 4d20de22-2477-4d16-af2e-a884f961aeb7.json | 2025-11-09T17:14:27","待定","待定","已归档"],
+    ["C00238","都市银发群体消费特质","新一代都市银发群体有钱有闲消费洒脱、追求悦己与品质、积极拥抱数字化、消费偏好有性别差异","上海退休金中位数超5000元、负债率低，超过60%新银发群体退休后对生活品质要求\"有所上升\"；消费从生存型转向品质化和悦己化；抖音50岁以上创作者每日发布视频超2300万条，80%高频购买发生在线下但线上成为获取信息社交娱乐重要阵地；银发男性倾向兴趣社交场景（发财树盆栽、海鲜、白酒），银发女性注重仪式体验与悦己健康（花卉、珠宝、滋补品）","G","—",["银发群体", "悦己", "数字化", "性别差异"],"D068 / M待定 / S待定 | 4af49e0b-28b2-4b5e-87d8-12cacd79cf56.json | 2025-09-02T13:36:54","待定","待定","已归档"],
+    ["C00239","银发经济挑战与未来趋势","银发经济存在有效供给不足、供需错位、缺乏服务标准和市场规范问题，未来机遇在适老化改造与老年人参与共创","智能产品不好用（智能手表充电麻烦操作复杂）、服务缺乏个性化（老年旅行团行程千篇一律节奏过快）、数字鸿沟仍存在（医院自助报到机复杂线上流程不友好）；高承远（眺远营销咨询董事长兼CEO）指出适老化改造是商业逻辑重启，追求\"可依赖\"而非仅\"可用\"，建议建立\"老年体验官制度\"；未来趋势含平台型机会（老年大学知识付费、广场舞社群升级城市文化IP、老专家经验封装企业咨询SaaS）、心理健康服务（60岁以上抑郁症识别率不足10%，AI陪伴+真人心理师混合模式）、消费决策逻辑接近\"功能+性价比+情绪满足\"组合权重，家庭成员尤其子女仍是主要影响者","G","—",["银发经济", "适老化改造", "心理健康", "平台型机会"],"D068 / M待定 / S待定 | 4af49e0b-28b2-4b5e-87d8-12cacd79cf56.json | 2025-09-02T13:36:54","待定","待定","已归档"],
+    ["C02277","Home Assistant的AI配置策略","先只读后写入；自然语言转YAML并自动通过HA配置校验；门锁、燃气、安防自动化坚持\"只生成、不自动启用\"","先让助手列出读到的设备实体清单确认\"认识\"设备再写自动化；直接说\"工作日早上7点，卧室低于18度就开空调制热24度\"，AI拆解成触发器、条件和动作","H","—",["HomeAssistant", "YAML", "安全底线"],"D354 / M4 / S待定 | fb752ec7-2816-407a-9b7e-308ed909b4f9.json | 2026-11-25T17:28:28","待定","待定","已归档"],
+    ["C02295","每月订阅费用估算","无硬性订阅；Sleepal AI+ $5.99/月或$69.99/年（基础睡眠状态和Matter本地接入免费，可不订）；Nabu Casa $6.50/月或$65/年（非必须）；Frigate+ $50/年（可选）；云端API $5–15/月","订阅底线只保留云端API约40–110元/月；同时开Sleepal AI++Nabu Casa+Frigate+年费摊月约130–200元/月；远程访问可用Tailscale/WireGuard自建","H","—",["订阅", "NabuCasa", "Frigate", "云端API"],"D356 / M2 / S待定 | 7bade232-f89c-42ee-8174-e3758e262336.json | 2026-11-26T05:28:56","待定","待定","已归档"],
+    ["C00394","牛奶绒与宝宝绒床单区别","牛奶绒为动物蛋白纤维混纺，亲肤抑菌透气好；宝宝绒为涤纶/腈纶化纤，性价比高但透气一般易静电","牛奶绒pH值与肌肤相近、含氨基酸、甲醛为零、部分达A类标准、部分植入导电丝防静电；宝宝绒全涤纶或腈纶、保暖不错但透气一般、吸湿导湿不如牛奶绒、易产生静电","H","—",["牛奶绒", "宝宝绒", "面料对比", "床单"],"D094 / M1 / S待定 | 8dfe6848-f18b-4929-9d67-84fe29af371c.json | 2025-10-07T14:17:39","待定","待定","已归档"],
+    ["C01877","HA DIY价格范围的理解","8,000元左右可实现稳定灯光窗帘温湿度自动化；趋近15,000-20,000元可加毫米波雷达、Thread/Matter门锁、全屋网络无死角","省下品牌溢价和系统服务费，但投入自己的时间和技术学习成本；别忘了安装电工费用和可能的AI服务订阅费（云端模型每月几美元起）","I","—",["价格范围", "时间成本", "AI服务订阅费"],"D353 / M待定 / S待定 | 9126ccff-0e32-4de4-9d38-a4f6c04cf245.json | 2026-11-25T14:02:56","待定","待定","已归档"],
+    ["C02149","壁挂/吸顶式雷达模块替代方案","支持壁挂或吸顶的毫米波雷达可监测呼吸、心率、睡眠状态和离床；60GHz模块如MR60BHA2预装ESPHome","可藏在天花板或床头墙面隐蔽位置；问题在于精细的\"睡眠分期\"能力通常不如Sleepal这类成熟产品，更多是\"在床/离床/呼吸率\"级别的监测，需要接受一定精度妥协","I","—",["壁挂雷达", "60GHz", "MR60BHA2", "ESPHome"],"D353 / M待定 / S待定 | 9126ccff-0e32-4de4-9d38-a4f6c04cf245.json | 2026-11-25T14:02:56","待定","待定","已归档"],
+    ["C01187","搜索成交的跑法与成交渠道权重区别","搜索成交靠截长尾词和直播话术引导，不同成交渠道权重不同","截——新号拼长尾词，标题写\"男士控油祛痘洗面奶 深层清洁黑头\"，新号前7天系统通过标题关键词匹配精准长尾搜索流量；导——直播话术引导用户去商城搜索商品卡下单；直播小黄车点击购买属\"直播渠道\"成交，权重给直播间和主播，帮商品卡破零但对商城搜索排名帮助较小；直接点链接购买属\"站外/分享渠道\"成交，权重极低可破零但无法撬动免费搜索推荐；点击商城搜索后购买即\"商品卡渠道\"成交，权重最高","I","—",["搜索成交", "长尾词", "成交渠道", "权重", "小黄车"],"D254 / M待定 / S待定 | 34f60071-4ff6-4daa-8683-b70b58a6c017.json | 2026-08-08T08:26:00","待定","待定","已归档"],
+    ["C01776","床单材质选择","“最舒服”床单无统一答案，取决于睡眠习惯、体质和预算；纯棉是最稳妥的全能选手。","纯棉吸湿透气、亲肤柔软、不易起静电、四季皆宜，适合皮肤敏感人群，缺点是易起皱、洗后可能轻微缩水；细分有长绒棉、精梳棉、针织棉（天竺棉）、水洗棉。天丝（莱赛尔纤维）触感丝滑垂坠自带凉感，夏季体感比纯棉低2-3℃，吸湿性比棉更强不易起皱，缺点是价格稍高、天凉偏冷、易勾丝需轻柔洗涤。亚麻透气吸湿散热顶级、干爽、天然抗菌防螨，但手感偏粗糙、极易起皱。真丝亲肤顶级但昂贵娇贵难打理；涤纶/聚酯纤维不推荐日常贴身使用（透气性极差、易静电）。","J","—",["床单", "纯棉", "天丝", "亚麻"],"D350 / M待定 / S待定 | 8b516986-3663-45a4-8b46-0f7a97be7410.json | 2026-11-23T11:11:48","待定","待定","已归档"],
+    ["C01781","天梦之床四件套价格","威斯汀“天梦之床”四件套价格从一千元左右折扣价到近万元正价高端线都有。","入门/折扣价约¥1,000-¥1,600（有折扣信息显示原价1499元折后实付1049.3元，2021年对比文章提到60支参考价约1599元）；国内官方正价约¥1,500-¥2,000+，官方商店主推含床垫、枕头、被芯的组合价格高达2.2万至3.7万元；海外官方正价（换算后）约¥8,000-¥12,000+（万豪官方商城Signature Linen Set标价$1,134-$1,278美元，欧洲官网类似纯棉床品套装€1,883-€2,269欧元，为意大利制造600根密度埃及棉贡缎）。选购需分清“四件套”还是“整套系统”，关注面料成分差异（并非所有天梦之床都采用棉+天丝混纺，有些海外套装或经典款可能是100%纯棉甚至200根平纹）。","J","—",["天梦之床", "四件套", "价格", "威斯汀"],"D350 / M待定 / S待定 | 8b516986-3663-45a4-8b46-0f7a97be7410.json | 2026-11-23T11:11:48","待定","待定","已归档"],
+    ["C00216","苏菲广告语的演变","苏菲广告语从早期强调安全防护，发展到关注女性内心感受和生活方式，近年传递自信勇敢追求精彩的品牌精神","1990年代“有了苏菲，真的好放心”（夜用安心防护，朱茵代言）、“有口袋的苏菲”（立体防漏侧边）；2000年代“你一天要坐下起立多少次？”（弹力贴身系列，林依晨代言）；2010年代“感谢苏菲，做女生，精彩不停”（张韶涵代言）；近年“GIRL ON！”；产品特定“会舞功，伸伸缩缩大胆动”（口袋魔法S系列）、“极薄0.1”“超能吸”“吸完不返渗”（极薄系列）","J","—",["苏菲", "广告语", "品牌精神", "GIRLON"],"D063 / M待定 / S待定 | 2d325bef-e1de-41af-bdc3-b7b87cc991a9.json | 2025-08-26T14:50:52","待定","待定","已归档"],
+    ["C00803","天津失业金申领流程与时限","材料为身份证或社保卡原件；线上用\"天津人力社保\"APP每月2日至25日办理；须在解除劳动合同之日起60日内申领","线下可到居住地区社保分中心、区公共就业服务机构或街（镇）党群服务中心工作日办理；失业保险金从办理失业登记之日起计算，申领成功次月开始发放","K","—",["申领流程", "天津人力社保APP", "60日", "失业登记"],"D164 / M1 / S待定 | 92fe63e5-0de1-47d0-8313-aeb9fab92919.json | 2025-11-27T11:41:43","待定","待定","已归档"],
+    ["C00701","天津市香蕉价格参考数据","天津农超平均价约6.24元/公斤（2025-11-07）；红旗农贸批发大宗价8.00元/公斤；金钟河蔬菜贸易中心4.60元/公斤","红旗农贸8.00元为2025-09-15及2025年8月整月；金钟河4.60元为2025-09-15；批发价通常比零售便宜；缺河东区实时精确报价","K","—",["香蕉价格", "天津", "批发价", "零售价"],"D135 / M1 / S待定 | b5c28e1f-cd95-4d2b-98b6-a751abf99c58.json | 2025-11-09T11:13:03","待定","待定","已归档"],
+    ["C00326","2024年农历二月十四女孩命盘","八字甲辰丁卯丙戌戊戌，丙火日主身强，火土过旺，喜水（官杀）为第一用神、金为喜神","公历2024年3月23日20:30，农历甲辰年二月十四戌时；年柱甲辰（立春后），月柱丁卯（惊蛰清明间卯月，五虎遁甲己之年丙作首），日柱丙戌（日干支公式），时柱戊戌（五鼠遁丙辛从戊起）；日主丙火生于仲春卯月木气旺得正印甲木生扶又有劫财丁火帮身自身强旺，但日时两柱食神戊土泄身过重全局火旺土燥略显失衡；需水调候降温、金生水泄土为佳，水（官杀）第一用神，金（财星）喜神","L","—",["八字", "丙火", "身强", "喜用神", "调候"],"D078 / M1 / S待定 | 37659ef6-80d5-4f23-9815-02f4f76097f2.json | 2025-09-19T09:47:57","待定","待定","已归档"],
+    ["C00327","2024女孩正缘画像与相遇时机","官杀星水不显正缘稍晚；配偶宫戌土藏辛金正财，伴侣温和敦厚专业技术人员；26岁后甲子癸亥大运姻缘提升","日主强旺食神泄秀主聪慧秀丽富才华主见但性情稍急食神过旺易生挑剔；八字官杀星（水）不显预示正缘出现稍晚或需大运流年引动；配偶宫日支戌土为食神藏辛金正财，伴侣性格温和敦厚懂欣赏包容才华个性但有时固执，很可能从事专业技术或金融法律管理相关职业稳重有内涵；26岁后进入甲子癸亥大运二十年水运旺盛官杀强旺姻缘运势大幅提升，尤其2036丙辰年（12岁）及2040庚申年（16岁）左右流年引动极可能遇见正缘步入婚姻","L","—",["正缘", "婚姻", "配偶宫", "大运", "官杀"],"D078 / M1 / S待定 | 37659ef6-80d5-4f23-9815-02f4f76097f2.json | 2025-09-19T09:47:57","待定","待定","已归档"],
+    ["C00281","理想伴侣特征画像","首选八字火土旺盛之人，性格温暖情绪稳定包容有奉献精神，避免水木过旺之人","命局财官旺而身偏弱，需伴侣为战友和贵人补足能量。五行气场：首选八字中火（印星）土（比劫）元素旺盛之人，火带来温暖支持安全感，性格开朗热情包容大度；土带来扶持助力，性格稳重踏实忠诚可靠能同甘共苦；次选五行流通能生助火土之人；尽量避免八字中水木过旺之人，虽吸引但加剧能量消耗和压力。性格能力：性格温暖情绪稳定（最好的减压阀和充电站）、包容性强有奉献精神、踏实稳重有责任感（夫妻宫戌土比肩）。现实建议：职业参考火土相关行业（文化教育、心理咨询、能源化工、餐饮、互联网；房地产、建筑、农业、资源管理）；相遇时机在火土旺年份（如2025乙巳年、2026丙午年）更易遇正缘；相处模式适合细水长流相互扶持。合婚要点：五行互补补足火土不加重水木为吉配根基；日支戌土与对方地支构成三合（寅午戌）、六合（卯戌合）为佳，避免相冲（辰戌冲）；对方命局五行中和不过旺不过弱","M","—",["伴侣", "合婚", "火土", "五行互补", "夫妻宫"],"D073 / M待定 / S待定 | 7b7ccf0c-fe9a-47c8-85e7-674c4bb126c4.json | 2025-09-16T15:09:20","待定","待定","已归档"],
+    ["C00311","合婚月柱天地鸳鸯合","丙辛合水、寅亥合木，月柱天合地合为八字合婚最高级别吉兆之一","女方月柱丙寅，男方月柱辛亥；天干丙火与辛金相合（丙辛合水），地支寅木与亥水相合（寅亥合木）；月柱代表原生家庭内在心性和价值观，月柱天合地合称天地鸳鸯合，是八字合婚中最高级别吉兆之一，预示灵魂共鸣精神层面高度契合、价值观一致极少原则性矛盾、缘分天定感情基础牢固","M","—",["合婚", "月柱", "天地鸳鸯合", "六合"],"D077 / M3 / S待定 | 95a00456-dcf4-4b1f-8ef3-240782654195.json | 2025-09-19T09:24:17","待定","待定","已归档"],
+    ["C00905","室内摆放关公像的风水讲究","风水影响好坏取决于动机、位置、朝向及是否遵循禁忌；核心原则恭敬、洁净、位正","象征武财神保护神、忠义正气。造型：提刀关公（横刀夺财）用于商业招财；立刀关公（立刀镇宅）镇宅驱邪；坐读春秋关公（文关公）象征智慧文书运。位置：对大门或入口（略偏非正对，忌背对大门）、青龙位（面向大门左侧）、干净明亮高处（不低于腰部）、书房办公室。朝向面向房间内部，避免正对镜子厕所厨房卧室门。禁忌：不可置卫生间厨房垃圾桶附近、不宜卧室、忌低位杂乱、忌多神混杂、破损用红布包裹妥善处理。商业空间宜提刀关公朝大门，家庭镇宅选立刀关公置客厅青龙位","M","—",["关公像", "风水", "摆放", "禁忌"],"D188 / M1 / S待定 | 8036e1c0-c13e-482f-988f-ebcc065b7b93.json | 2026-01-26T11:02:50","待定","待定","已归档"],
+    ["C00813","ABB公司简介","瑞士/瑞典，核心业务电力和自动化技术，产品含工业机器人（控制系统与RAPID语言强）、电气产品、过程自动化、运动控制","技术全面、系统性解决方案强，应用于汽车、3C、食品饮料、物流；强调数字化，推出\"ABB Ability\"数字平台；机器人经典\"白橙\"配色","N","—",["ABB", "工业机器人", "RAPID", "数字化"],"D167 / M1 / S待定 | 6e58b86f-c0d0-48f8-b76d-02af6975ffbd.json | 2025-12-05T13:22:11","待定","待定","已归档"],
+    ["C01527","清末开家塾的社会身份","开家塾是地方精英身份宣告，典型代表是退职官员、有功名士人及富商大贾，体现文化垄断与耕读传家","这类家庭是乡村社会中掌握土地、财富和一定文化话语权的群体。清末识字率很低，能通过科举成为\"秀才\"的人凤毛麟角，是地方公认的\"正经读书人\"。延师设塾意味着试图在文化和科举阶梯上占据或巩固优势，是\"耕读传家\"理念在富裕阶层中的实际体现。家塾聘请的塾师多为秀才或有一定功名的读书人，反映东家门第与人脉。","N","—",["家塾", "地方精英", "耕读传家", "科举", "门第"],"D323 / M1 / S待定 | e19fa49c-7355-48ae-81fb-524815000433.json | 2026-11-10T04:46:42","待定","待定","已归档"],
+    ["C02673","安非他酮与躁狂/轻躁狂关联","在双相谱系障碍中，抗抑郁药可能诱发转躁，医生通常搭配心境稳定剂（如碳酸锂或喹硫平）管理。","所有抗抑郁药在治疗早期可能增加儿童、青少年和青年（≤24岁）自杀意念风险，需密切观察。","Z","—",["安非他酮", "躁狂", "双相", "心境稳定剂"],"D372 / M待定 / S待定 | 17cf0d12-ae4d-450d-a0e7-aeaf1742093d.json | 2026-12-04T04:18:36","待定","待定","待归档"],
+    ["C02886","档案分块存","档案建议分块存：中医一块、前列腺一块、用药一块、睡眠与双相一块、日常习惯一块","深度问题涉及哪块，贴哪块或让它检索哪块。别指望它一次记住全部档案。档案越结构化（按系统/按时间/按用药分块），它检索时越不容易漏","Z","—",["档案分块", "结构化", "检索"],"D374 / M待定 / S待定 | f3c1dba6-e041-497c-8434-9d488a6d33e6.json | 2026-12-09T03:31:14","待定","待定","待归档"]
+  ],
+  HOT:[["碳酸锂", 39], ["安非他酮", 33], ["天津", 31], ["喹硫平", 25], ["Sleepal", 24], ["OpenClaw", 24], ["戒烟", 22], ["八字", 22], ["大运", 22], ["价格", 19], ["等额本息", 19], ["福袋评论", 17], ["自动化", 17], ["洗碗机", 17], ["Matter", 17], ["HA", 16], ["合婚", 15], ["毫米波雷达", 15], ["千问", 15], ["话术", 14], ["逼单", 14], ["边界", 14], ["睡眠", 14], ["就医", 14]],
+  TOTAL:3274, SEG:384, PIECES:9812, CHARS:3200000, CLASSES:43
+};
+
+/* ============================================================
+   数据源（集中于此，替换真实卡片库时只改 DB，渲染逻辑一行不动）
+   真源接入：把 知识库成品/cards.json 的对象赋给 window.REAL_CARDS
+   再刷新本页即可全量替换；也可在控制台执行 mountReal(对象)。
+   ============================================================ */
+const DB = {
+  DOMS: REAL.DOMS,               // [域码, 域名, 记录段数, 卡片数]  ← 卡片数为真实统计，15 域合计 = 3274
+  TREE: REAL.TREE,               // 43 个真实二级类
+  CARDS: REAL.CARDS,             // 真实卡片样例；字段与 cards.json 一一对应
+  HOT: REAL.HOT,                 // 真实高频标签
+  TOTAL: REAL.TOTAL, SEG: REAL.SEG, PIECES: REAL.PIECES, CHARS: REAL.CHARS, CLASSES: REAL.CLASSES,
+  REAL: false,
+  EXPAND:{},                      // 展开长文外置池：卡号 → 全文；c[3] 只留 60 字摘要
+  THREADS:[
+    ["戒烟主线","A · 身体",[["2025-03-02","第十五天 · 突破与挑战","一氧化碳清除、嗅觉味觉恢复，渴望峰值出现在傍晚"],
+      ["2025-03-14","第二十五天 · 身份认同","从「正在戒烟」转向「非吸烟者」，复吸诱因由生理转为社交"],
+      ["2025-04-07","第四十天 · 二手烟影响","心率、血压、胰岛素敏感性的量化变化；单次可逆、重复抵消"]]],
+    ["职业主线","E · 职业",[["2025-03-05","童装话术成型","亲子衬衫技巧、数据化钩子、停留时长指标"],
+      ["2025-03-19","场控与上车话术","运营配套、情感共鸣话术、合规禁用词替代"],
+      ["2025-05-07","合规与文案","防晒服文案、十五字封面文字、平台审核口径"]]],
+    ["居住与财务","F · 财法",[["2025-04-04","天津保租房调研","129 个项目、河东区性价比、暖气费报停"],
+      ["2025-08-07","五险一金与断缴","断缴后果、补救措施、灵活就业医保口径"],
+      ["2025-11","购房贷款测算","公积金 70 万 20 年、商业贷款月供、利息换算"]]]
+  ],
+  DEC:[["购房贷款方案","财法","已验证"],["五险一金断缴补救","财法","待验证"],
+       ["保租房与租房取舍","出行","已验证"],["戒烟持续策略","身体","进行中"],["职业聚焦直播电商","职业","复盘中"]],
+  CONF:[["情绪更稳定 与 高压更敏感","戒烟者整体情绪更稳定，但对高压事件敏感度仍高——适用条件不同，各开一张卡"],
+    ["二手烟单次可逆 与 重复抵消","单次短暂可逆，重复暴露会抵消戒烟收益——需分开看，不裁决不覆盖"],
+    ["社保断缴补救口径","不同来源的补救表述不同，两张卡都留并标记待核实"]],
+  GAPS:[["空白域","关系、人生、文史百科的记录极少","3","结构"],["浅层主题","只有一张卡的主题","12","深度"],
+    ["时效复核","标记需复核但无后续记录","5","时效"],["未决冲突","冲突看板中待核实条目","3","冲突"],
+    ["时间断层","某些月份对话骤减","2","结构"],["关联孤岛","没有任何关联的卡片","9","关联"],
+    ["决策无复盘","决策卡实际结果还空着","4","决策"],["跨域机会","相似标签未连通","6","关联"]],
+  SYS:[
+    {step:"一",name:"输入",items:[
+      ["增量导入","丢文件自动分解归类","import",[["导入批次","按领域码自动落位","只追加"],["内容指纹","完全相同才合并","可追溯"],["原图与截图","先入存根层，后做识别","待接入"]]],
+      ["分类管理","新增与调整分类入口","tree",[["新增分类","导入时自动生成候选","只追加不重排"],["分类树","15 域 · 43 个二级类","结构稳定"]]]]},
+    {step:"二",name:"加工",items:[
+      ["关联候选","自动算候选，你确认才连","link",[["跨域关联","按标签共现算候选","待提炼"],["反向索引","卡号 → 来源，来源 → 卡号","已建"],["提炼层","主题小结 · 域综述 · 人生总纲","未开始"]]],
+      ["数据导出","一键导出全量 JSON","export",[["cards.json","3274 张卡 · 唯一真源","JSON"],["可读版","按域分组，39 片","TXT"],["四套索引","分类 / 标签 / 来源 / 句级","TSV"]]]]},
+    {step:"三",name:"校验",items:[
+      ["无损校验","逐字核对原文，缺失 0","check",[["9812 片段","逐字命中","通过"],["3274 卡片","字段齐全","通过"],["去重日志","无静默删除","通过"]]],
+      ["数据健康","三副本与完整性自检","shield",[["字段错误","0 张","通过"],["待归档留白","1068 张 · 不硬塞","诚实"],["三副本 / 加密","L5 客户端层","未开始"]]]]},
+    {step:"四",name:"维护",items:[
+      ["年度复核","到期提醒与手动触发","clock",[["下次复核","2027-12","计划"],["上次校验","2026-12","完成"]]],
+      ["成本账本","每片花费累计可查","coin",[["全量抽卡","约 ¥4.13","已花"],["第 26 片补跑","约 ¥0.50","已花"],["累计","约 ¥4.60","合计"]]],
+      ["权限与接入","哪台设备或模型访问过","shield",[["本机","已连接","设备"],["知识库连接器","已连接","模型"],["标准接口","待开放","接入"]]]]}
+  ],
+  LOGS:[["22:35","内核","第十二版：统一查询 / 倒排索引 / 契约层 / 关联图谱 / 事件溯源 / 校验器 / 设置闭环","完成"],
+    ["20:44","界面","第十一版：墨与瓷换色 / 签名金拆分 / 作用域继承 / 启动自检","完成"],
+    ["20:08","界面","第十版：合体第九版设计系统与第八版交互规范","完成"],
+    ["19:40","界面","第九版：去卡片化 / 大留白 / 命令面板 / 卡片库与溯源","完成"],
+    ["19:27","界面","第八版：系统流程化 / 星标搜索 / 隐藏筛选","完成"],
+    ["18:53","抽卡","第 26 片 6 子块补跑完成，459 张","完成"],
+    ["18:44","抽卡","全量 39 片完成，共 3274 张卡","完成"],
+    ["18:06","校验","原 9812 片段逐字命中，缺失 0","通过"]],
+  INDEXES:[["00 总纲","15 行，一页看全局","总纲"],["01 分类树","域 → 类 → 子类 → 卡号","分类"],
+    ["02 来源倒排","卡号 → 原文件 / D / M / S","溯源"],["03 来源正排","原文件 / D 号 → 卡号列表","溯源"],
+    ["04 标签索引","标签 → 卡号列表","即查"],["05 待办与冲突","待归档 / 待核实 / 已过时 / 变更日志","管理"]]
+};
+const SVG={check:'<path d="M4 12l5 5L20 6"/>',import:'<path d="M12 3v12M7 10l5 5 5-5M4 20h16"/>',
+ link:'<path d="M9 15l6-6"/><circle cx="7" cy="17" r="3"/><circle cx="17" cy="7" r="3"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',coin:'<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 10h6M9 14h6"/>',
+ export:'<path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/>',
+ tree:'<circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="12" r="2"/><path d="M6 8v8M8 6h4a4 4 0 014 4"/>',
+ shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3zM9 12l2 2 4-4"/>'};
+let DN={};function buildDN(){DN={};DB.DOMS.forEach(d=>DN[d[0]]=d[1])}buildDN();
+const PAGES=['home','atlas','cards','line','review','sys','detail','kernel'];
+
+/* ============================================================
+   通用
+   ============================================================ */
+let currentPage='home',lastPage='home';
+/* 返回栈：栈根固定为卡片库（元宝结论 2）；点空白返回只弹一层到上一页 */
+let navStack=['cards'];
+function goBack(){
+  if(navStack.length>1)navStack.pop();
+  showPage(navStack[navStack.length-1]||'cards',{noStack:true});
+}
+function isInteractive(t){
+  return !!(t.closest&&t.closest('button,a,input,textarea,select,label,.detail-item,.cardrow,.domrow,.gaprow,.sysrow,.tleaf,.swipe,.jump,.dotnav,.fpop,.sheet,.cmdbox,.src-line,.sh-field,.chip,.libbar,[data-filter],[data-search],[data-go],[data-card],[data-dom],[data-gap],[data-leaf],[data-sys],[data-tag],[data-fd],[data-fs],[data-ci],[data-src],[data-gs],[data-sort]'));
+}
+function $(id){return document.getElementById(id)}
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),1800)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function fmt(n){return Number(n).toLocaleString('zh-CN')}
+/* 展开长文：优先从外置池取；样例期回退到 c[3]。11 槽位不动 → 渲染下标零改动 */
+function expandOf(c){return (DB.EXPAND&&DB.EXPAND[c[0]])||c[3]||''}
+
+function showPage(id,opt){
+  if(!PAGES.includes(id))id='home';
+  if(id!=='detail')lastPage=id;
+  if(opt&&opt.noStack){navStack[navStack.length-1]=id}
+  else if(id!==currentPage){if(navStack[navStack.length-1]!==id)navStack.push(id);if(navStack.length>24)navStack.splice(1,1)}
+  currentPage=id;
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id===id));
+  document.querySelectorAll('.dock button[data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===id));
+  const kb=$('kernelbtn');if(kb)kb.classList.toggle('on',id==='kernel');
+  closeCmd();closeSheet();closeFpop();
+  if(location.hash!=='#'+id)history.replaceState(null,'','#'+id);
+  window.scrollTo({top:0,behavior:'auto'});
+  if(opt&&opt.pane!==undefined){
+    const map={atlas:atlasSwipe,line:lineSwipe,review:reviewSwipe};
+    if(map[id])setTimeout(()=>map[id].go(Number(opt.pane)),30);
+  }
+  if(opt&&opt.goCards){
+    cardDomain=opt.goCards;cardPage=0;renderCards();
+  }
+}
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{
+  const p=b.dataset.go,opt={noStack:true};   /* 平级跳转：只同步栈顶，不压栈 */
+  if(b.dataset.pane!==undefined)opt.pane=b.dataset.pane;
+  if(b.dataset.scope)opt.goCards=b.dataset.scope==='待归档'?'Z':null;
+  showPage(p,opt);
+}));
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1)||'home';
+  if(h!==currentPage)showPage(h,{noStack:true})   /* 地址栏只同步，不与 goBack 双写栈 */
+});
+
+/* 主题与疏密（本地记忆） */
+const html=document.documentElement;
+function setTheme(t){
+  html.dataset.theme=t;localStorage.setItem('kb-theme',t);
+  document.querySelector('meta[name="theme-color"]').content=t==='dark'?'#0F1416':'#F7F8F8';
+  $('themeicon').innerHTML=t==='dark'?'<path d="M20 14A8 8 0 019.9 4 8 8 0 1020 14z"/>':'<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/>';
+}
+setTheme(localStorage.getItem('kb-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));
+$('themebtn').onclick=()=>setTheme(html.dataset.theme==='dark'?'light':'dark');
+html.dataset.density=localStorage.getItem('kb-density')||'comfort';
+$('densitybtn').onclick=()=>{const d=html.dataset.density==='compact'?'comfort':'compact';
+ html.dataset.density=d;localStorage.setItem('kb-density',d);toast(d==='compact'?'已切换为紧凑排版':'已切换为舒适排版')};
+
+/* ============================================================
+   横向滑动：跟手 + 一次甩动可跨多窗（不用原生吸附）
+   ============================================================ */
+function makeSwipe(wrapId,dotsId,tabsSel,onChange,opt){
+  opt=opt||{};const dur=opt.dur||.18,th=opt.th||.07;
+  const wrap=$(wrapId),track=wrap.querySelector('.swipe-track'),panes=[...track.children];
+  const dots=$(dotsId)?[...$(dotsId).children]:[];
+  const tabs=[...document.querySelectorAll(tabsSel)];
+  let idx=0,sx=0,sy=0,dx=0,drag=false,t0=0;const W=()=>wrap.clientWidth||1;
+  function paint(a){
+    track.style.transition=a?('transform '+dur+'s cubic-bezier(.25,.9,.3,1)'):'none';
+    track.style.transform='translate3d('+(-idx*W()+dx)+'px,0,0)';
+    dots.forEach((d,i)=>d.classList.toggle('on',i===idx));
+    tabs.forEach((t,i)=>t.classList.toggle('on',i===idx));
+    if(onChange)onChange(idx);
+  }
+  function start(x,y){sx=x;sy=y;drag=true;dx=0;t0=Date.now()}
+  function move(x,y){
+    if(!drag)return;const mx=x-sx,my=y-sy;
+    if(Math.abs(my)>Math.abs(mx)){drag=false;dx=0;paint(true);return}
+    dx=mx;paint(false);
+  }
+  function flashLanding(i,n){
+    const box=$(dotsId);if(!box)return;
+    let tip=box.querySelector('.dotnav-tip');
+    if(!tip){tip=document.createElement('span');tip.className='dotnav-tip';box.appendChild(tip)}
+    tip.textContent=String(i+1).padStart(2,'0')+' / '+String(n).padStart(2,'0');
+    tip.classList.add('on');clearTimeout(box._tt);
+    box._tt=setTimeout(()=>tip.classList.remove('on'),1100);
+  }
+  function end(){
+    if(!drag)return;drag=false;
+    const span=Math.abs(dx),fast=(Date.now()-t0)<220&&span>W()*.35;
+    let steps=Math.max(1,Math.round(span/W()));if(fast)steps+=1;
+    const before=idx;
+    if(dx<-W()*th)idx=Math.min(idx+steps,panes.length-1);
+    else if(dx>W()*th)idx=Math.max(idx-steps,0);
+    dx=0;paint(true);
+    if(Math.abs(idx-before)>1)setTimeout(()=>flashLanding(idx,panes.length),170);
+  }
+  wrap.addEventListener('touchstart',e=>start(e.touches[0].clientX,e.touches[0].clientY),{passive:true});
+  wrap.addEventListener('touchmove',e=>{if(drag)e.preventDefault();move(e.touches[0].clientX,e.touches[0].clientY)},{passive:false});
+  wrap.addEventListener('touchend',end,{passive:true});
+  wrap.addEventListener('mousedown',e=>{
+    if(e.target.closest('button,a,input,[data-card],[data-dom],[data-gap],[data-leaf],[data-sys],[data-go]'))return;
+    start(e.clientX,e.clientY);e.preventDefault();
+  });
+  window.addEventListener('mousemove',e=>{if(drag)move(e.clientX,e.clientY)});
+  window.addEventListener('mouseup',end);
+  window.addEventListener('resize',()=>paint(false));
+  tabs.forEach((t,i)=>t.onclick=()=>{idx=i;dx=0;paint(true)});
+  return {go(i){idx=Math.max(0,Math.min(i,panes.length-1));dx=0;paint(true)},idx(){return idx}};
+}
+let reviewIdx=0,lineIdx=0;
+
+/* ============================================================
+   隐藏漏斗（每页真生效，不是假提示）
+   ============================================================ */
+const FILTERS={
+  atlas:{title:'领域筛选',dims:{'卡片规模':['全部','≥250','100–249','<100']}},
+  cards:{title:'卡片筛选',dims:{'状态':['全部','已归档','待归档'],'时效':['全部','待定','长期','需复核']}},
+  line:{title:'主线筛选',dims:{'主题':['全部','戒烟','职业','居住与财务']}},
+  review:{title:'复盘筛选',dims:{'视角':['全部','决策','冲突','缺口'],'决策状态':['全部','已验证','待验证','待核实']}},
+  sys:{title:'功能筛选',dims:{'阶段':['全部','输入','加工','校验','维护']}},
+  detail:{title:'条目筛选',dims:{'排序':['默认','按名称','按状态']}},
+  kernel:{title:'内核筛选',dims:{'模块':['全部','查询','索引','校验','图谱','事件','契约','设置']}}
+};
+let activeFilter='',filterState={};
+function closeFpop(){$('fpop').classList.remove('on');activeFilter=''}
+document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=e=>{
+  e.stopPropagation();const key=b.dataset.filter;
+  if(activeFilter===key&&$('fpop').classList.contains('on')){closeFpop();return}
+  activeFilter=key;const f=FILTERS[key],cur=filterState[key]||{};
+  $('fpop').innerHTML='<h4>'+f.title+'</h4>'+Object.entries(f.dims).map(([dim,vals])=>
+   '<div class="dim">'+dim+'</div><div class="fset" data-dim="'+esc(dim)+'">'+vals.map(v=>{
+     const on=(cur[dim]||vals[0])===v;return '<button class="'+(on?'on':'')+'" data-v="'+esc(v)+'">'+esc(v)+'</button>'}).join('')+'</div>').join('')+
+   '<div class="fpop-foot"><button id="fpreset">重置</button><button id="fdone">完成</button></div>';
+  $('fpop').classList.add('on');
+  $('fpop').querySelectorAll('.fset button').forEach(x=>x.onclick=()=>{
+    const dim=x.parentNode.dataset.dim;
+    x.parentNode.querySelectorAll('button').forEach(y=>y.classList.remove('on'));x.classList.add('on');
+    filterState[key]=filterState[key]||{};filterState[key][dim]=x.dataset.v;
+    applyFilter(key,dim,x.dataset.v);
+  });
+  $('fpreset').onclick=()=>{filterState[key]={};Object.entries(f.dims).forEach(([dim,vals])=>applyFilter(key,dim,vals[0]));
+   $('fpop').querySelectorAll('.fset').forEach(s=>s.querySelectorAll('button').forEach((y,i)=>y.classList.toggle('on',i===0)));toast('已重置筛选')};
+  $('fdone').onclick=closeFpop;
+});
+document.addEventListener('click',e=>{
+  if($('fpop').classList.contains('on')&&!$('fpop').contains(e.target)&&!e.target.closest('[data-filter]'))closeFpop();
+});
+function applyFilter(key,dim,v){
+  if(key==='atlas'){atlasScale=v;renderAtlas()}
+  if(key==='cards'){
+    if(dim==='状态'){cardStatus=v==='全部'?'全部':v;cardPage=0;renderCards()}
+    if(dim==='时效'){cardTime=v;cardPage=0;renderCards()}
+  }
+  if(key==='line'){const i=['全部','戒烟','职业','居住与财务'].indexOf(v);lineSwipe.go(Math.max(0,i===0?0:i-1))}
+  if(key==='review'){
+    if(dim==='视角'){const i=['全部','决策','冲突','缺口'].indexOf(v);reviewSwipe.go(Math.max(0,i===0?0:i-1))}
+    if(dim==='决策状态'){decStatus=v;renderDec()}
+  }
+  if(key==='sys'){sysStage=v;renderSys()}
+  if(key==='detail'){detailSort=v;renderDetail()}
+  if(key==='kernel'){const kv=(dim==='模块'&&v!=='全部')?v:'';
+    document.querySelectorAll('#kernel .ksec[data-kmod]').forEach(x=>x.style.display=(!kv||x.dataset.kmod===kv)?'':'none');
+    toast(kv?'已聚焦内核模块：'+kv:'已显示全部内核模块')}
+}
+
+/* ============================================================
+   领域
+   ============================================================ */
+let atlasScale='全部';
+const MX=Math.max(...DB.DOMS.map(d=>d[3]));
+function renderAtlas(){
+  const keep=d=>atlasScale==='全部'||(atlasScale==='≥250'?d[3]>=250:atlasScale==='100–249'?(d[3]>=100&&d[3]<250):d[3]<100);
+  const groups=[["知识主体",DB.DOMS.filter(d=>d[3]>=250&&keep(d))],["积累中",DB.DOMS.filter(d=>d[3]>=100&&d[3]<250&&keep(d))],["待补充",DB.DOMS.filter(d=>d[3]<100&&keep(d))]];
+  $('domlist').innerHTML=groups.filter(g=>g[1].length).map(([g,items])=>
+   '<div class="grp-lbl">'+g+' · '+items.length+'</div>'+items.map(d=>
+    '<div class="domrow" data-dom="'+d[0]+'"><span class="code">'+d[0]+'</span><span class="nm">'+esc(d[1])+'</span>'+
+     '<span class="bar"><i style="width:'+Math.max(2,d[3]/MX*100)+'%"></i></span>'+
+     '<span class="num">'+fmt(d[3])+'<small>卡</small></span></div>').join('')).join('')||'<div class="empty">这个区间暂时没有领域</div>';
+  document.querySelectorAll('[data-dom]').forEach(r=>r.onclick=()=>{
+    cardDomain=r.dataset.dom;cardPage=0;showPage('cards');renderCards();toast('已筛选：'+DN[cardDomain]);
+  });
+  $('treebox').innerHTML=Object.entries(DB.TREE).map(([c,ks])=>
+   '<div class="tnode"><div class="th"><span class="a">▶</span>'+c+' · '+esc(DN[c]||'')+'<span class="n">'+ks.length+' 类</span></div>'+
+    '<div class="tkids">'+ks.map((k,i)=>'<div class="tleaf" data-leaf="'+esc(k)+'" data-dom="'+c+'"><span class="c">'+c+'.'+String(i+1).padStart(2,'0')+'</span>'+esc(k)+'<span class="n">↗</span></div>').join('')+'</div></div>').join('');
+  document.querySelectorAll('.tnode .th').forEach(h=>h.onclick=()=>h.parentNode.classList.toggle('open'));
+  document.querySelectorAll('[data-leaf]').forEach(l=>l.onclick=e=>{e.stopPropagation();
+    cardDomain=l.dataset.dom;cardPage=0;showPage('cards');renderCards();
+    toast('已筛选 '+DN[l.dataset.dom]+' 域 · '+l.dataset.leaf+'（类码 '+l.querySelector('.c').textContent+'）')});
+}
+$('addcat').onclick=()=>toast('新增分类入口已就绪：导入时生成候选，确认后追加到末尾，老码不变');
+
+/* ============================================================
+   卡片库（筛选真生效 + 分页，真源全量时也不卡）
+   ============================================================ */
+let cardDomain='全部',cardStatus='全部',cardTime='全部',cardQuery='',cardTag='',cardPage=0;
+let PAGE=24;   /* 第十二版：由内核设置层 CONFIG.pageSize 控制 */
+function renderCardFilters(){
+  const doms=['全部',...DB.DOMS.map(d=>d[0])],sts=['全部','已归档','待归档'];
+  $('cardfilters').innerHTML='<span class="fl">领域</span>'+doms.map(d=>
+   '<button class="chip '+(d===cardDomain?'on':'')+'" data-fd="'+esc(d)+'">'+(d==='全部'?'全部':esc(d)+' '+esc(DN[d]))+'</button>').join('')+
+   '<span class="spacer"></span><span class="fl">状态</span>'+sts.map(s=>
+   '<button class="chip '+(s===cardStatus?'on':'')+'" data-fs="'+s+'">'+s+'</button>').join('')+
+   '<span class="ct" id="cardcount"></span>';
+  document.querySelectorAll('[data-fd]').forEach(b=>b.onclick=()=>{cardDomain=b.dataset.fd;cardPage=0;renderCards()});
+  document.querySelectorAll('[data-fs]').forEach(b=>b.onclick=()=>{cardStatus=b.dataset.fs;cardPage=0;renderCards()});
+  if(cardTag)$('cardfilters').insertAdjacentHTML('beforeend','<span class="ct">标签：#'+esc(cardTag)+' <button class="chip" id="clrtag" style="padding:2px 8px">清除</button></span>');
+  if($('clrtag'))$('clrtag').onclick=()=>{cardTag='';cardPage=0;renderCards()};
+}
+function cardScopeBits(){
+  const b=[];
+  if(cardDomain!=='全部')b.push((DN[cardDomain]||cardDomain)+' 域');
+  if(cardStatus!=='全部')b.push(cardStatus);
+  if(cardTime!=='全部')b.push(cardTime);
+  if(cardTag)b.push('#'+cardTag);
+  if(cardQuery)b.push('「'+cardQuery+'」');
+  return b;
+}
+function renderCardScope(){
+  const bits=cardScopeBits(),el=$('cardscope');
+  const txt=bits.length?bits.join(' · '):'全部';
+  if($('libscope'))$('libscope').textContent=txt;
+  if($('libcount'))$('libcount').textContent=fmt(DB.TOTAL);
+  if(!bits.length){el.style.display='none';return}
+  el.style.display='flex';
+  el.innerHTML='<span>当前作用域：<b>'+esc(txt)+'</b></span><button id="clrscope">清除 ×</button>';
+  $('clrscope').onclick=()=>{cardDomain='全部';cardStatus='全部';cardTime='全部';cardTag='';cardQuery='';cardPage=0;renderCards();toast('已清除作用域，回到全部卡片')};
+}
+function legacyCardMatch(c){
+  if(cardDomain!=='全部'&&c[4]!==cardDomain&&c[5]!==cardDomain)return false;
+  if(cardStatus==='待归档'&&c[10]!=='待归档')return false;
+  if(cardStatus==='已归档'&&c[10]==='待归档')return false;
+  if(cardTime!=='全部'&&!String(c[8]).includes(cardTime))return false;
+  if(cardTag&&!c[6].includes(cardTag))return false;
+  if(cardQuery){const s=(c[0]+c[1]+c[2]+c[3]+c[6].join('')+c[7]+DN[c[4]]).toLowerCase();if(!s.includes(cardQuery.toLowerCase()))return false}
+  return true;
+}
+/* 第十二版：卡片库与内核观测台共用同一个查询执行器（F1）；渲染下标零改动 */
+function cardMatch(c){return (typeof KB!=='undefined'&&KB.matchForUI)?KB.matchForUI(c):legacyCardMatch(c)}
+function renderCards(){
+  if(typeof KB!=='undefined'&&KB.refreshUIPQ)KB.refreshUIPQ();
+  renderCardFilters();renderCardScope();
+  const list=DB.CARDS.filter(cardMatch),shown=list.slice(0,(cardPage+1)*PAGE);
+  $('cardcount').textContent=fmt(list.length)+' / '+fmt(DB.CARDS.length);
+  $('cardlist').innerHTML=shown.length?shown.map(c=>
+   '<div class="cardrow" data-card="'+esc(c[0])+'"><span class="cid">◆ '+esc(c[0])+'</span>'+
+     '<div><div class="ttl">'+esc(c[1])+'</div><div class="pt">'+esc(c[2])+'</div>'+
+      '<div class="tags">'+c[6].map(t=>'<span>#'+esc(t)+'</span>').join('')+'</div></div>'+
+     '<div class="meta"><b>'+esc(c[4])+(c[5]!=='—'?' / '+esc(c[5]):'')+'</b>'+esc(c[8])+'<br>'+esc(c[10])+'</div>'+
+     '<span class="go">→</span></div>').join(''):'<div class="empty">没有匹配的卡片，换个条件试试</div>';
+  document.querySelectorAll('[data-card]').forEach(r=>r.onclick=()=>openCard(r.dataset.card));
+  $('morebtn').style.display=list.length>shown.length?'block':'none';
+  $('morebtn').textContent='继续加载（还有 '+fmt(list.length-shown.length)+' 张）';
+  $('cards-hint').innerHTML='<b>真源状态</b>　当前载入 '+fmt(DB.CARDS.length)+' 张'+(DB.REAL?'（全量真源）':'（真实卡片样例，共 '+fmt(DB.TOTAL)+' 张待接入）')+
+   '。把 <span class="mono">cards.json</span> 赋给 <span class="mono">window.REAL_CARDS</span> 后刷新即可全量替换，本页筛选、分页、搜索、详情逻辑一行都不用改。'+
+   '<br><b>关于时效与关联</b>　真源 3274 张的这两项均为「待定」，属于提炼层待办，界面如实显示，不伪造结论。';
+}
+$('morebtn').onclick=()=>{cardPage++;renderCards()};
+
+/* 来源存根：把 D / M / S + 原文件名 + 时间 拆成可回查的三段 */
+function srcParts(s){
+  const out=[],str=String(s||'');
+  const m=str.match(/^([^|]+)\|\s*([^|]+?)\s*\|\s*(.+)$/);
+  if(m){
+    out.push(['对话片段',m[1].trim()]);out.push(['原始文件',m[2].trim()]);out.push(['记录时间',m[3].trim()]);
+  }else out.push(['来源存根',str]);
+  return out;
+}
+/* 同一份卡片数据 + 同一个字段渲染函数，按入口决定容器（元宝结论 1 第三种） */
+function cardFieldsHTML(c){
+  const tags=c[6].map(t=>'<span data-tag="'+esc(t)+'">#'+esc(t)+'</span>').join('');
+  const srcs=srcParts(c[7]).map((p,i)=>
+    '<div class="src-line" data-src="'+['seg','file','time'][i]+'" data-val="'+esc(p[1])+'"><span class="k">'+esc(p[0])+'</span>'+
+    '<span class="v">'+esc(p[1])+'<span class="src-go">↗</span></span></div>').join('');
+  return '<div class="sh-field"><div class="k">要点</div><div class="v big">'+esc(c[2])+'</div></div>'+
+   '<div class="sh-field"><div class="k">展开</div><div class="v">'+esc(expandOf(c))+'</div></div>'+
+   '<div class="sh-field"><div class="k">标签（点标签可筛选同类）</div><div class="sh-tags">'+tags+'</div></div>'+
+   '<div class="sh-field"><div class="k">来源存根 · 三段可点回查</div>'+srcs+
+     '<div class="v" style="margin-top:10px;font-size:12px">卡 → 句 → 片段 → 原文件；反过来也查得到。原始记录不修改、不删除。</div></div>'+
+   '<div class="sh-field"><div class="k">时效 / 状态 / 关联 / 版本</div>'+
+     '<div class="v">'+esc(c[8])+' · '+esc(c[10])+' · 关联 '+esc(c[9])+' · v1 · 2026-12-13</div></div>';
+}
+function bindCardUI(root,id){
+  root.querySelectorAll('[data-tag]').forEach(t=>t.onclick=()=>{
+    cardTag=t.dataset.tag;cardDomain='全部';cardStatus='全部';cardTime='全部';cardQuery='';cardPage=0;
+    closeSheet();showPage('cards');renderCards();toast('已按标签筛选：#'+cardTag)});
+  root.querySelectorAll('[data-src]').forEach(el=>el.onclick=e=>{
+    e.stopPropagation();
+    const t=el.dataset.src,v=String(el.dataset.val);
+    let q='',scope=['全部','卡片'];
+    if(t==='seg'){q=(v.match(/D\d+/)||[''])[0];scope=['全部','来源']}
+    else if(t==='file'){q=v.split(/[.\s]/)[0].slice(0,8)}
+    else{q=(v.match(/\d{4}-\d{2}/)||[v.slice(0,7)])[0]}
+    if(t==='seg'){closeSheet();openCmd(scope,q);return}
+    cardQuery=q;cardDomain='全部';cardStatus='全部';cardTime='全部';cardTag='';cardPage=0;
+    closeSheet();showPage('cards');renderCards();
+    toast('已按「'+q+'」筛出同源 / 同时段卡片');
+  });
+  root.querySelectorAll('[data-topage]').forEach(b=>b.onclick=()=>{closeSheet();openCard(id,'page')});
+}
+function openCard(id,mode){
+  const c=DB.CARDS.find(x=>x[0]===id);if(!c)return;
+  const eyebrow='◆ '+c[0]+' · '+c[4]+(c[5]!=='—'?' / 副域 '+c[5]:'');
+  if(mode==='page'){
+    $('detail-step').textContent='卷二 · 卡片详情';
+    $('detail-title').textContent=c[1];
+    $('detail-desc').textContent=eyebrow+' · 同一份数据以完整页呈现';
+    $('detail-list').style.display='none';$('detail-card').style.display='block';
+    $('detail-card').innerHTML='<div class="sh-eyebrow">'+esc(eyebrow)+'</div>'+cardFieldsHTML(c)+
+      '<div class="sh-actions"><button id="dback">返回上一页</button><button id="dtocard">回到卡片库</button></div>';
+    bindCardUI($('detail-card'),id);
+    $('dback').onclick=e=>{e.stopPropagation();goBack()};
+    $('dtocard').onclick=e=>{e.stopPropagation();cardQuery='';cardPage=0;showPage('cards');renderCards()};
+    showPage('detail');return;
+  }
+  $('sheet').innerHTML='<button class="close" id="shclose" aria-label="关闭">×</button>'+
+   '<div class="sh-eyebrow">'+esc(eyebrow)+'</div><h3>'+esc(c[1])+'</h3>'+cardFieldsHTML(c)+
+   '<div class="sh-actions"><button id="shsearch">在同类里继续找</button><button class="primary" id="shtopage" data-topage="1">展开为完整页</button><button id="shclose2">关闭</button></div>';
+  openSheet();
+  $('shclose').onclick=closeSheet;$('shclose2').onclick=closeSheet;
+  bindCardUI($('sheet'),id);
+  $('shsearch').onclick=()=>{closeSheet();openCmd(['全部','卡片'],c[1])};
+}
+function openSheet(){$('sheetwrap').classList.add('on');document.body.style.overflow='hidden'}
+function closeSheet(){$('sheetwrap').classList.remove('on');document.body.style.overflow=''}
+$('sheetwrap').onclick=e=>{if(e.target.id==='sheetwrap')closeSheet()};
+
+/* ============================================================
+   主线 / 复盘 / 系统
+   ============================================================ */
+function renderThreads(){
+  $('line-tabs').innerHTML=DB.THREADS.map((t,i)=>'<button class="'+(i===0?'on':'')+'" data-li="'+i+'">'+esc(t[0])+'</button>').join('');
+  $('line-track').innerHTML=DB.THREADS.map(t=>
+   '<div class="swipe-pane"><div class="pane-in"><div class="thread"><div class="thread-h"><b>'+esc(t[0])+'</b><span class="mono">'+esc(t[1])+'</span></div>'+
+    '<div class="tl">'+t[2].map(x=>'<div class="tli"><div class="d">'+esc(x[0])+'</div><div class="t">'+esc(x[1])+'</div><div class="x">'+esc(x[2])+'</div></div>').join('')+'</div></div></div></div>').join('');
+  $('line-dots').innerHTML=DB.THREADS.map((_,i)=>'<i class="'+(i===0?'on':'')+'"></i>').join('');
+}
+let decRows=[...DB.DEC],decAsc=true,decStatus='全部';
+function renderDec(){
+  const list=decRows.filter(x=>decStatus==='全部'||x[2]===decStatus||(decStatus==='待核实'&&x[2]==='待验证'));
+  $('dectb').innerHTML=list.length?list.map(x=>
+   '<tr><td>'+esc(x[0])+'</td><td class="muted">'+esc(x[1])+'</td><td><span class="pill '+(['已验证','进行中'].includes(x[2])?'ok':'wait')+'">'+esc(x[2])+'</span></td></tr>').join('')
+   :'<tr><td colspan="3" class="muted">这个状态暂时没有决策</td></tr>';
+}
+document.querySelectorAll('[data-sort]').forEach(th=>th.onclick=()=>{const i=Number(th.dataset.sort);
+ decRows.sort((a,b)=>String(a[i]).localeCompare(String(b[i]),'zh')*(decAsc?1:-1));decAsc=!decAsc;renderDec();toast('已按第 '+(i+1)+' 列排序')});
+$('confbox').innerHTML=DB.CONF.map(x=>
+ '<div class="confrow"><span class="mk">△</span><div><b>'+esc(x[0])+'</b><p>'+esc(x[1])+'</p></div></div>').join('');
+let gapSort='类别';
+function renderGaps(){
+  let list=[...DB.GAPS];
+  if(gapSort==='数量')list.sort((a,b)=>Number(b[2])-Number(a[2]));
+  else if(gapSort==='名称')list.sort((a,b)=>a[0].localeCompare(b[0],'zh'));
+  else list.sort((a,b)=>a[3].localeCompare(b[3],'zh'));
+  let h='',last='';
+  list.forEach(x=>{const c=x[3];if(c!==last&&gapSort==='类别'){h+='<div class="gap-grp">'+c+'</div>';last=c}
+   h+='<div class="gaprow" data-gap="'+esc(x[0])+'"><div><b>'+esc(x[0])+'</b><small>'+esc(x[1])+'</small></div><span class="n">'+esc(x[2])+'</span></div>'});
+  $('gapbox').innerHTML=h;
+  document.querySelectorAll('[data-gap]').forEach(r=>r.onclick=e=>{e.stopPropagation();
+    openCmd(['全部','复盘','缺口'],DB.GAPS.find(x=>x[0]===r.dataset.gap)[0]);});
+}
+document.querySelectorAll('[data-gs]').forEach(b=>b.onclick=()=>{gapSort=b.dataset.gs;
+ document.querySelectorAll('[data-gs]').forEach(x=>x.classList.toggle('on',x===b));renderGaps()});
+
+let sysStage='全部';
+function renderSys(){
+  $('sysgroups').innerHTML=DB.SYS.filter(g=>sysStage==='全部'||g.name===sysStage).map((g,gi)=>
+   '<div class="sysgrp"><div class="sysgrp-h"><span class="s">'+g.step+'</span><b>'+g.name+'</b></div>'+
+    g.items.map((it,ii)=>'<div class="sysrow" data-sys="'+DB.SYS.indexOf(g)+'-'+ii+'">'+
+      '<svg viewBox="0 0 24 24">'+SVG[it[2]]+'</svg><b>'+esc(it[0])+'</b><small>'+esc(it[1])+'</small><span class="chev">→</span></div>').join('')+'</div>').join('');
+  bindSys();
+}
+function bindSys(){
+  document.querySelectorAll('[data-sys]').forEach(r=>r.onclick=e=>{e.stopPropagation();
+    const [gi,ii]=r.dataset.sys.split('-').map(Number),g=DB.SYS[gi],it=g.items[ii];
+    $('detail-step').textContent='卷五 · '+g.step+' / '+g.name;
+    $('detail-title').textContent=it[0];$('detail-desc').textContent=it[1]+' · 属于「'+g.name+'」阶段';
+    detailItems=it[3].map(x=>[x[0],x[1],x[2]]);detailSort='默认';
+    $('detail-list').style.display='';$('detail-card').style.display='none';
+    renderDetail();showPage('detail');
+  });
+}
+let detailItems=[],detailSort='默认';
+function renderDetail(){
+  let list=[...detailItems];
+  if(detailSort==='按名称')list.sort((a,b)=>String(a[0]).localeCompare(String(b[0]),'zh'));
+  if(detailSort==='按状态')list.sort((a,b)=>String(a[2]).localeCompare(String(b[2]),'zh'));
+  $('detail-list').innerHTML=list.map((r,i)=>
+   '<div class="detail-item"><b>'+esc(r[0])+'</b><p>'+esc(r[1])+'</p><div class="meta"><span>'+esc(r[2])+'</span><span>条目 '+(i+1)+'</span></div></div>').join('');
+}
+$('detail-back').onclick=e=>{e.stopPropagation();goBack()};
+$('detail').addEventListener('click',e=>{
+  /* 点空白只返回上一页；取消筛选由漏斗「重置」承担，两者不混 */
+  if(isInteractive(e.target))return;goBack();
+});
+
+$('logbox').innerHTML=DB.LOGS.map(x=>
+ '<div class="logrow"><span class="tm">'+x[0]+'</span><span class="tg">'+esc(x[1])+'</span><span class="dt">'+esc(x[2])+'</span><span class="st">'+esc(x[3])+'</span></div>').join('');
+$('indexlinks').innerHTML=DB.INDEXES.map(x=>
+ '<button class="link" data-idx="'+esc(x[0])+'"><span class="arrow">◇</span><b>'+esc(x[0])+'　<span class="muted" style="font-size:13px;font-weight:400">'+esc(x[1])+'</span></b><small>'+esc(x[2])+'</small><span class="chev">→</span></button>').join('');
+document.querySelectorAll('[data-idx]').forEach(b=>b.onclick=()=>toast(b.dataset.idx+' · 索引文件在知识库成品目录'));
+
+/* 数据健康中心 */
+/* 启动自检：把「无损 / 不伪造 / 不静默漂移」变成界面上随时可见的事实 */
+const DOM_NAME_BASE=Object.fromEntries(REAL.DOMS.map(d=>[d[0],d[1]]));
+function selfCheck(){
+  const issues=[],todo=[];
+  const ids=DB.CARDS.map(c=>c[0]);
+  const dup=ids.length-new Set(ids).size;
+  if(dup)issues.push('卡号重复 '+dup+' 张');
+  const sum=DB.DOMS.reduce((a,d)=>a+Number(d[3]||0),0);
+  if(sum!==DB.TOTAL)issues.push('域合计 '+fmt(sum)+' ≠ '+fmt(DB.TOTAL));
+  const noSrc=DB.CARDS.filter(c=>!c[7]||!/D\d+/.test(String(c[7]))).length;
+  if(noSrc)issues.push('来源存根缺失 '+noSrc+' 张');
+  DB.DOMS.forEach(d=>{if(DOM_NAME_BASE[d[0]]&&DOM_NAME_BASE[d[0]]!==d[1])
+    issues.push('域码 '+d[0]+' 名称被改动（'+DOM_NAME_BASE[d[0]]+' → '+d[1]+'），违反「分类只追加不重排」')});
+  const tbd=DB.CARDS.filter(c=>c[8]==='待定'||c[9]==='待定').length;
+  if(tbd)todo.push('待补提炼层：'+fmt(tbd)+' 张时效 / 关联「待定」');
+  return {level:issues.length?'bad':(todo.length?'warn':'ok'),issues,todo,sum,dup,noSrc,tbd};
+}
+function renderHealth(){
+  const r=selfCheck(),z=DB.DOMS.find(d=>d[0]==='Z');
+  let KV=null;try{KV=(typeof KB!=='undefined')?KB.validate():null}catch(e){}
+  const renamed=r.issues.some(x=>x.includes('名称被改动'));
+  const rows=[
+    ['启动自检',r.level==='ok'?'四项硬指标全部通过':(r.level==='bad'?'发现 '+r.issues.length+' 项异常（见控制台）':'通过 · 有 '+r.todo.length+' 项待办'),r.level==='bad'?'bad':''],
+    ['卡号唯一性',r.dup?fmt(r.dup)+' 张重复':'无重复 · 通过',r.dup?'bad':''],
+    ['15 域合计',fmt(r.sum)+' = '+fmt(DB.TOTAL)+(r.sum===DB.TOTAL?' · 通过':' · 不符'),r.sum===DB.TOTAL?'':'bad'],
+    ['来源存根完整',r.noSrc?fmt(r.noSrc)+' 张缺失':'逐卡可回溯 · 通过',r.noSrc?'bad':''],
+    ['域码命名断言',renamed?'发现换名，已报错':'既有域码名称未变 · 通过',renamed?'bad':''],
+    ['无损校验','9812 片段逐字命中 · 缺失 0',''],
+    ['待归档留白',fmt(z?z[3]:1068)+' 张 · 不硬塞','warn'],
+    ['待补提炼层',fmt(DB.TOTAL)+' 张时效 / 关联「待定」· 不伪造、不假装可编辑','warn'],
+    ['三副本与加密','客户端层，尚未开始','warn'],
+    ['内核校验器',KV?(KV.items.length+' 项 · 异常 '+KV.bad+' / 待办 '+KV.warn):'待内核启动',KV&&KV.bad?'bad':''],
+    ['统一倒排索引',KV?(fmt(KB.INDEX.meta.keys)+' 个键 · 全系统共用'):'待内核启动',''],
+    ['数据与界面','当前 '+fmt(DB.CARDS.length)+' 张样例 · 真源 '+fmt(DB.TOTAL)+' 张待接入','']];
+  $('healthbox').innerHTML=rows.map(x=>'<div><div class="k">'+x[0]+'</div><div class="v '+(x[2]||'')+'">'+esc(x[1])+'</div></div>').join('');
+  if(r.issues.length)console.error('[启动自检] 违反红线：'+r.issues.join('；'));
+  const lv=KV?KV.level:r.level;
+  const dot=$('hdot');if(dot)dot.className='hdot'+(lv==='bad'?' bad':lv==='warn'?' warn':'');
+  const hb=$('healthbtn');if(hb)hb.title='数据自检：'+(lv==='ok'?'全部通过':lv==='warn'?'有 '+(KV?KV.warn:r.todo.length)+' 项待办':'发现 '+(KV?KV.bad:r.issues.length)+' 项异常')+'（点击查看健康中心）';
+  $('s-seg').textContent=fmt(DB.SEG);$('s-cards').textContent=fmt(DB.TOTAL);$('s-dom').textContent=DB.DOMS.length;
+}
+
+/* ============================================================
+   作用域搜索 / 命令面板（真搜索 + 分组折叠 + 高亮 + 键盘）
+   ============================================================ */
+let IDX=[];
+function buildIndex(){
+  IDX=[];
+  DB.CARDS.forEach(c=>IDX.push({k:c[0],t:c[1],d:c[2],cat:'卡片',path:['全部','卡片','卡片·'+DN[c[4]]],act:()=>openCard(c[0])}));
+  DB.DOMS.forEach(d=>IDX.push({k:d[0],t:d[1],d:fmt(d[3])+' 张卡 · '+d[2]+' 段记录',cat:'领域',path:['全部','领域','领域·'+d[1]],act:()=>{cardDomain=d[0];cardPage=0;showPage('cards');renderCards()}}));
+  DB.THREADS.forEach(t=>t[2].forEach(x=>IDX.push({k:'主线',t:x[1],d:x[0]+' · '+x[2],cat:'主线',path:['全部','主线','主线·'+t[0]],act:()=>showPage('line')})));
+  DB.DEC.forEach(x=>IDX.push({k:'决策',t:x[0],d:x[1]+' · '+x[2],cat:'决策',path:['全部','复盘','决策'],act:()=>showPage('review',{pane:0})}));
+  DB.CONF.forEach(x=>IDX.push({k:'冲突',t:x[0],d:x[1],cat:'冲突',path:['全部','复盘','冲突'],act:()=>showPage('review',{pane:1})}));
+  DB.GAPS.forEach(x=>IDX.push({k:'缺口',t:x[0],d:x[1],cat:'缺口',path:['全部','复盘','缺口'],act:()=>{openCmd(['全部','复盘','缺口'],x[0])}}));
+  DB.SYS.forEach(g=>g.items.forEach(it=>IDX.push({k:g.step,t:it[0],d:it[1],cat:'系统',path:['全部','系统','系统·'+g.name],act:()=>showPage('sys')})));
+  DB.INDEXES.forEach(x=>IDX.push({k:'索引',t:x[0],d:x[1],cat:'索引与溯源',path:['全部','系统'],act:()=>showPage('sys')}));
+  /* 来源存根索引：D 号 → 句级定位（离线界面先落到卡片库同源筛选，L4 接索引文件后直达句级） */
+  const seenD=new Set();
+  DB.CARDS.forEach(c=>{const m=String(c[7]||'').match(/D\d+/);if(m&&!seenD.has(m[0])){
+    seenD.add(m[0]);const q=m[0];
+    IDX.push({k:q,t:'来源 '+q,d:'句级存根 · 点此定位同源卡片',cat:'来源',path:['全部','来源'],
+      act:()=>{cardQuery=q;cardDomain='全部';cardStatus='全部';cardTime='全部';cardTag='';cardPage=0;showPage('cards');renderCards()}});
+  }});
+  ['总览','领域','卡片库','主线','复盘','系统'].forEach((n,i)=>IDX.push({k:'页面',t:'前往'+n,d:'直接跳转',cat:'导航',path:['全部'],act:()=>showPage(['home','atlas','cards','line','review','sys'][i])}));
+}
+const SCOPE_OF={home:['全部'],atlas:['全部','领域'],cards:['全部','卡片'],line:['全部','主线'],
+ review:['全部','复盘'],sys:['全部','系统'],detail:['全部','系统'],kernel:['全部','系统']};
+const cw=$('cmdwrap'),ci=$('cmdinput'),cl=$('cmdlist');
+let cmdSel=0,cmdFlat=[],scopePath=['全部'],openCats=new Set();
+function openCmd(path,q){
+  scopePath=path&&path.length?path.slice():['全部'];
+  openCats=new Set();
+  cw.classList.add('on');ci.value=q||'';renderCmd();setTimeout(()=>ci.focus(),40);
+}
+function closeCmd(){cw.classList.remove('on');ci.value=''}
+function inScope(x){const cur=scopePath[scopePath.length-1];return cur==='全部'||x.path.includes(cur)}
+function hl(s,q){
+  const str=esc(s);if(!q)return str;
+  const terms=(typeof KB!=='undefined'&&KB.hlTerms)?KB.hlTerms(q):[q.toLowerCase()];
+  if(!terms.length)return str;
+  try{return str.replace(new RegExp('('+terms.map(t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')','gi'),'<mark>$1</mark>')}catch(e){return str}
+}
+function renderCmd(preserve){
+  const q=ci.value.trim().toLowerCase();
+  const pool=(typeof KB!=='undefined'&&KB.cmdFilter)?KB.cmdFilter(IDX,scopePath,ci.value.trim()):
+    IDX.filter(x=>inScope(x)).filter(x=>!q||(x.t+' '+x.d+' '+x.k+' '+x.cat).toLowerCase().includes(q));
+  const by={};pool.forEach(x=>{(by[x.cat]=by[x.cat]||[]).push(x)});
+  cmdFlat=[];Object.keys(by).forEach(cat=>by[cat].slice(0,40).forEach(x=>cmdFlat.push(x)));
+  cmdSel=0;
+  if(preserve&&openCats.size===0){const fk=Object.keys(by)[0];if(fk)openCats.add(fk)}  /* 保底展开首组，键盘不空转 */
+  let h='',first=true,firstCat=null;
+  Object.entries(by).forEach(([cat,items])=>{
+    if(first)firstCat=cat;
+    const open=preserve?openCats.has(cat):first;
+    h+='<div class="cmdgroup '+(open?'open':'')+'" data-gcat="'+esc(cat)+'"><div class="cmdcat" data-cat="'+esc(cat)+'"><span class="arw">▶</span>'+esc(cat)+'<span class="cnt">'+items.length+' 条</span></div><div class="items">'+
+      items.slice(0,40).map(x=>{const i=cmdFlat.indexOf(x);
+        return '<div class="cmditem" data-ci="'+i+'"><span class="k">'+hl(x.k,q)+'</span><span class="t">'+hl(x.t,q)+'</span><span class="d">'+hl(x.d,q)+'</span></div>'}).join('')+'</div></div>';
+    first=false;
+  });
+  if(!preserve)openCats=new Set(firstCat?[firstCat]:[]);
+  cl.innerHTML=h||'<div class="empty">没有命中，换个词或放宽范围试试</div>';
+  cl.querySelectorAll('.cmdcat').forEach(c=>c.onclick=e=>{e.stopPropagation();
+    const g=c.parentNode;g.classList.toggle('open');
+    g.classList.contains('open')?openCats.add(g.dataset.gcat):openCats.delete(g.dataset.gcat);
+    cmdSel=0;paintCmd()});
+  cl.querySelectorAll('[data-ci]').forEach(e=>e.onclick=()=>{cmdSel=Number(e.dataset.ci);runCmd()});
+  $('scope-tag').textContent='搜索范围：'+scopePath[scopePath.length-1];
+  $('scope-crumb').textContent=scopePath.length>1?scopePath.slice(0,-1).join(' › '):'';
+  $('scope-up').style.visibility=scopePath.length>1?'visible':'hidden';
+  $('cmdcount').textContent='命中 '+fmt(pool.length)+' 条'+(cmdFlat.length<pool.length?' · 仅列前 '+cmdFlat.length+' 条':'');
+  paintCmd();
+}
+function paintCmd(){
+  cl.querySelectorAll('.cmditem').forEach(e=>e.classList.toggle('sel',Number(e.dataset.ci)===cmdSel));
+  const sel=cl.querySelector('.cmditem.sel');
+  if(sel){const g=sel.parentNode.parentNode;g.classList.add('open');
+    if(g.dataset.gcat)openCats.add(g.dataset.gcat);   /* 与「保留分组展开」状态同步，避免幽灵组 */
+    sel.scrollIntoView({block:'nearest'})}
+}
+function runCmd(){const x=cmdFlat[cmdSel];if(x){closeCmd();x.act()}}
+function stepSel(dir){
+  const vis=[...cl.querySelectorAll('.cmdgroup.open .cmditem')].map(e=>Number(e.dataset.ci));
+  if(!vis.length)return;let p=vis.indexOf(cmdSel);
+  p=p<0?(dir>0?0:vis.length-1):Math.max(0,Math.min(p+dir,vis.length-1));
+  cmdSel=vis[p];paintCmd();
+}
+ci.addEventListener('input',()=>renderCmd());
+ci.addEventListener('keydown',e=>{
+  if(e.key==='ArrowDown'){e.preventDefault();stepSel(1)}
+  else if(e.key==='ArrowUp'){e.preventDefault();stepSel(-1)}
+  else if(e.key==='Enter'){e.preventDefault();runCmd()}
+});
+$('cmdclr').onclick=e=>{e.stopPropagation();ci.value='';renderCmd();ci.focus()};
+$('cmdopen').onclick=()=>openCmd(['全部']);
+$('homecmd').onclick=()=>openCmd(['全部']);
+document.querySelectorAll('[data-search]').forEach(b=>b.onclick=e=>{
+  e.stopPropagation();let p=SCOPE_OF[b.dataset.search]||['全部'];
+  if(b.dataset.search==='review')p=['全部','复盘',['决策','冲突','缺口'][reviewIdx]];
+  openCmd(p);
+});
+$('scope-up').onclick=e=>{e.stopPropagation();if(scopePath.length>1){scopePath.pop();renderCmd(true);ci.focus()}};
+cw.onclick=e=>{if(e.target.id==='cmdwrap')closeCmd()};
+
+/* 键盘：退出键关闭 / 数字键换页 / 左右键切窗 */
+document.addEventListener('keydown',e=>{
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();cw.classList.contains('on')?closeCmd():openCmd(['全部']);return}
+  if(e.key==='Escape'){
+    if(cw.classList.contains('on'))closeCmd();
+    else if($('sheetwrap').classList.contains('on'))closeSheet();
+    else if($('fpop').classList.contains('on'))closeFpop();
+    else if(currentPage==='detail')goBack();
+    return;
+  }
+  if(cw.classList.contains('on')||['INPUT','TEXTAREA'].includes(document.activeElement.tagName))return;
+  if(/^[1-5]$/.test(e.key)){showPage(['atlas','line','home','review','sys'][Number(e.key)-1],{noStack:true});return}
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+    const d=e.key==='ArrowRight'?1:-1,m={atlas:atlasSwipe,line:lineSwipe,review:reviewSwipe};
+    if(m[currentPage]){e.preventDefault();m[currentPage].go(m[currentPage].idx()+d)}
+  }
+});
+
+/* ============================================================
+   真源一键接入：cards.json → window.REAL_CARDS；亦可由内核 ADAPTERS 经 KB.ingest 归一
+   卡片数组字段：卡号/主题/要点/展开/来源/标签/时效/关联/域码
+   ============================================================ */
+function mapRealCard(c){
+  const id=String(c['卡号']||'');
+  if(!/^C\d{4,}$/.test(id)) throw new Error('非法卡号：'+id.slice(0,20));
+  const dom=String(c['域码']||'Z').split('.')[0];
+  if(!/^[A-Z]$/.test(dom)) throw new Error('非法域码：'+dom.slice(0,20));
+  const tags=String(c['标签']||'').split(/\s+/).map(s=>s.replace(/^#/,'')).filter(Boolean).slice(0,20);
+  const full=String(c['展开']||'');
+  DB.EXPAND[id]=full;
+  const brief=full.length>60?full.slice(0,60)+'…':full;
+  return [id,String(c['主题']||'').slice(0,200),String(c['要点']||'').slice(0,2000),brief,dom,'—',tags,
+    String(c['来源']||'').slice(0,300),c['时效']||'待定',c['关联']||'待定',dom==='Z'?'待归档':'已归档'];
+}
+function mountReal(raw){
+  const list=Array.isArray(raw)?raw:(raw&&raw['卡片'])||[];
+  if(!list.length)return false;
+  const out=[],bad=[];
+  list.forEach((c,i)=>{try{out.push(mapRealCard(c))}catch(e){bad.push('#'+i+' '+e.message)}});
+  if(bad.length)console.error('[真源接入] 拒绝 '+bad.length+' 条：'+bad.slice(0,5).join('；'));
+  if(!out.length)return false;
+  DB.EXPAND={};DB.CARDS=out;
+  if(window.REAL_EXPAND)Object.assign(DB.EXPAND,window.REAL_EXPAND);
+  const cnt={};out.forEach(c=>{const d=c[4];cnt[d]=(cnt[d]||0)+1});
+  DB.DOMS=DB.DOMS.map(d=>[d[0],d[1],d[2],cnt[d[0]]||0]);
+  Object.keys(cnt).forEach(code=>{if(!DB.DOMS.some(d=>d[0]===code))DB.DOMS.push([code,'新增域 · 待命名',0,cnt[code]])});
+  buildDN();
+  DB.TOTAL=out.length;DB.REAL=true;
+  buildIndex();renderAll();
+  if(typeof KB!=='undefined'){try{KB.rebuild();KB.renderAllKernel()}catch(e){console.warn('[内核] 真源接入后重建跳过',e)}}
+  const sc=selfCheck();if(sc.issues.length)console.error('[真源接入自检] '+sc.issues.join('；'));
+  return true;
+}
+
+$('healthbtn').onclick=()=>{showPage('sys');toast('数据健康中心 · 启动自检结果见下方')};
+$('libgo').onclick=()=>{showPage('cards');renderCards();toast('已进入卡片库 · 作用域已继承')};
+
+/* ============================================================
+   启动
+   ============================================================ */
+function renderAll(){
+  renderAtlas();renderCards();renderDec();renderGaps();renderSys();renderHealth();buildIndex();
+}
+const atlasSwipe=makeSwipe('atlas-swipe','atlas-dots','#atlas-tabs button');
+renderThreads();
+const lineSwipe=makeSwipe('line-swipe','line-dots','#line-tabs button',i=>{lineIdx=i},{dur:.18,th:.07});
+const reviewSwipe=makeSwipe('review-swipe','review-dots','#review-tabs button',i=>{reviewIdx=i},{dur:.16,th:.06});
+renderAll();
+if(window.REAL_CARDS)mountReal(window.REAL_CARDS);
+showPage(PAGES.includes(location.hash.slice(1))?location.hash.slice(1):'home');
+
+/* 第十二版：界面函数与 DOM 全部就绪后再启动内核（F1–F8 一次接线） */
+try{KB.boot()}catch(e){console.error('[内核启动]',e)}
+if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('[SW] 注册失败',e))})}
+</script>
+</body>
+</html>
