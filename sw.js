@@ -4,7 +4,7 @@
    - 后续访问：立刻从缓存返回，同时后台拉新版本更新缓存
    - 断网时：从缓存返回，页面仍完整可用
 */
-const CACHE='kb-v13-v1';
+const CACHE='kb-v13-v2';
 const ASSETS=['./','./index.html','./manifest.json','./icon.svg'];
 
 self.addEventListener('install',e=>{
